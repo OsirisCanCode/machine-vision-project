@@ -1,0 +1,13 @@
+data/
+results/raw/
+results/cache/
+*.pt
+*.npy
+*.npz
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+demo/model_cache/
+.DS_Store
