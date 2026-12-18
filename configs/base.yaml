@@ -30,6 +30,7 @@ preprocess:
     eps: 1.0e-4
     fft: {gH: 1.5, gL: 0.5, c: 1.0, D0_frac: 0.05}
     patch_features: cos_sin # cos | cos_sin  -> 6 or 7 per-patch features
+    fixed_r_range: true     # normalise R with the 1-99 % range of the normal training images (not per image)
 
 relight:
   enabled: true

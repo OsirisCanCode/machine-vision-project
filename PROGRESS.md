@@ -18,7 +18,7 @@ Last updated: 2026-12-18 — Current milestone: M4
 - [x] M3.T2 Pseudo-defects — commit `M3.T2`
 - [x] M3.T3 Gate model and training — commit `M3.T3` (tiny-task test: loss decreases, learned beats fixed; heatmaps `results/figures/gate_*.png`)
 - [x] M3.T4 Full pipeline — commit `M3.T4` (end-to-end test image AUROC > 0.8 on 4+4 synthetic images; `--dev` run of `07_full` done)
-- [ ] M4.T1 Post-processing and measurement
+- [x] M4.T1 Post-processing and measurement — commit `M4.T1` (`results/figures/overlay_example.png`)
 - [ ] M4.T2 Ablation runner
 - [ ] M4.T3 Benchmark export and extra datasets
 - [ ] M4.T4 Timing and memory
@@ -86,6 +86,17 @@ Last updated: 2026-12-18 — Current milestone: M4
   The gate standardises its inputs with stats of its training data (stored as buffers).
 - **BCE class balance:** `pos_weight = n_neg / n_pos` of the training split; train/val split of gate data is by
   synthetic image, not by patch.
+
+- **Fixed R normalisation range (found in M4.T1):** per-image 1–99 % stretching of R let a dark/bright defect
+  change the stretch of the whole image, so every texture feature shifted. `LumiGuard.fit` now computes the
+  1–99 % range of raw R (and R_rgb) once over the normal training images and uses it for every image
+  (`preprocess.illumination.fixed_r_range: true`; `false` restores per-image stretching).
+- **Thresholds on validation normals + their relit copies (found in M4.T1):** with thresholds from
+  regular-light validation images only, normal images under changed lighting were flagged almost everywhere
+  (99.8 % of pixels). Pixel and image thresholds now use the same held-out set as the score normalisers:
+  validation normals plus their synthetic relit copies (still no test data). On the synthetic dev set this gave
+  8/8 correct PASS/FAIL decisions.
+- **Defect areas** are measured after opening+closing with an elliptical kernel, so sharp corners lose a few pixels.
 
 ## Issues
 - **z-score scale imbalance (synthetic dev data):** texture z-scores on the synthetic defects reach ~10³ while DINO

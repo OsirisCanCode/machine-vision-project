@@ -27,9 +27,14 @@ def intensity(img: np.ndarray, channel: str = "lab") -> np.ndarray:
     return cv2.cvtColor(img, cv2.COLOR_RGB2Lab)[..., 0] / 100.0
 
 
-def robust_normalise(x: np.ndarray, lo: float = 1.0, hi: float = 99.0) -> np.ndarray:
-    """Map the [lo, hi] percentile range of ``x`` to [0, 1] and clip. Same shape, float32."""
-    a, b = np.percentile(x, [lo, hi])
+def robust_normalise(x: np.ndarray, lo: float = 1.0, hi: float = 99.0,
+                     value_range: tuple[float, float] | None = None) -> np.ndarray:
+    """Map the [lo, hi] percentile range of ``x`` to [0, 1] and clip. Same shape, float32.
+
+    If ``value_range = (a, b)`` is given, that fixed range is used instead of the image's own percentiles
+    (the pipeline fits it once on the normal training images, so a defect cannot change the stretch).
+    """
+    a, b = value_range if value_range is not None else np.percentile(x, [lo, hi])
     return np.clip((x - a) / max(b - a, 1e-6), 0, 1).astype(np.float32)
 
 
@@ -43,8 +48,9 @@ def _fft_filters(shape: tuple[int, int], c: float, d0: float) -> np.ndarray:
 
 
 def homomorphic_split(img: np.ndarray, sigma_frac: float = 1 / 16, method: str = "gaussian", eps: float = 1e-4,
-                      fft: dict[str, float] | None = None, channel: str = "lab", return_rgb: bool = False
-                      ) -> tuple[np.ndarray, ...]:
+                      fft: dict[str, float] | None = None, channel: str = "lab", return_rgb: bool = False,
+                      r_range: tuple[float, float] | None = None, rgb_range: tuple[float, float] | None = None,
+                      return_raw: bool = False) -> tuple[np.ndarray, ...]:
     """Split an image into illumination ``L`` and reflectance ``R``.
 
     Args:
@@ -56,6 +62,9 @@ def homomorphic_split(img: np.ndarray, sigma_frac: float = 1 / 16, method: str =
         fft: dict with ``gH, gL, c, D0_frac`` (D0 = D0_frac * width) for the ``fft`` method.
         channel: ``lab`` (Lab lightness) or ``gray``.
         return_rgb: also return colour reflectance ``R_rgb = img / L`` (robust-normalised).
+        r_range, rgb_range: fixed normalisation ranges for R and R_rgb (default: the image's own
+            1st-99th percentiles).
+        return_raw: return the un-normalised ``(L, exp(log R), img / L)`` instead (used to fit the ranges).
     Returns:
         ``(L, R)`` float32 (H, W) — L > 0 in intensity units, R in [0, 1] — or ``(L, R, R_rgb)`` with
         ``R_rgb`` float32 (H, W, 3) in [0, 1] when ``return_rgb``.
@@ -79,18 +88,37 @@ def homomorphic_split(img: np.ndarray, sigma_frac: float = 1 / 16, method: str =
     else:
         raise ValueError(f"unknown method {method}")
     L = np.exp(log_l).astype(np.float32)
-    R = robust_normalise(np.exp(log_r))
+    rgb = img if img.ndim == 3 else np.repeat(img[..., None], 3, -1)
+    if return_raw:
+        return L, np.exp(log_r).astype(np.float32), (rgb / np.maximum(L[..., None], eps)).astype(np.float32)
+    R = robust_normalise(np.exp(log_r), value_range=r_range)
     if not return_rgb:
         return L, R
-    rgb = img if img.ndim == 3 else np.repeat(img[..., None], 3, -1)
-    r_rgb = robust_normalise(rgb / np.maximum(L[..., None], eps))
+    r_rgb = robust_normalise(rgb / np.maximum(L[..., None], eps), value_range=rgb_range)
     return L, R, r_rgb
 
 
-def split_from_config(img: np.ndarray, cfg: dict[str, Any], return_rgb: bool = False) -> tuple[np.ndarray, ...]:
-    """``homomorphic_split`` with parameters from ``cfg['preprocess']['illumination']``."""
+def split_from_config(img: np.ndarray, cfg: dict[str, Any], return_rgb: bool = False,
+                      ranges: dict[str, tuple[float, float]] | None = None, return_raw: bool = False
+                      ) -> tuple[np.ndarray, ...]:
+    """``homomorphic_split`` with parameters from ``cfg['preprocess']['illumination']``.
+
+    ``ranges`` = ``{"R": (a, b), "R_rgb": (a, b)}`` fixed normalisation ranges (see ``fit_r_ranges``).
+    """
     c = cfg["preprocess"]["illumination"]
-    return homomorphic_split(img, c["sigma_frac"], c["method"], c["eps"], c.get("fft"), c.get("channel", "lab"), return_rgb)
+    ranges = ranges or {}
+    return homomorphic_split(img, c["sigma_frac"], c["method"], c["eps"], c.get("fft"), c.get("channel", "lab"),
+                             return_rgb, ranges.get("R"), ranges.get("R_rgb"), return_raw)
+
+
+def fit_r_ranges(images: list[np.ndarray], cfg: dict[str, Any], lo: float = 1.0, hi: float = 99.0
+                 ) -> dict[str, tuple[float, float]]:
+    """1st-99th percentile of raw R and R_rgb over all normal images -> fixed ranges for ``split_from_config``."""
+    raws = [split_from_config(im, cfg, return_raw=True) for im in images]
+    r = np.concatenate([x[1].ravel() for x in raws])
+    rgb = np.concatenate([x[2].ravel() for x in raws])
+    return {"R": tuple(float(v) for v in np.percentile(r, [lo, hi])),
+            "R_rgb": tuple(float(v) for v in np.percentile(rgb, [lo, hi]))}
 
 
 def block_mean(x: np.ndarray, grid: tuple[int, int]) -> np.ndarray:

@@ -3,6 +3,7 @@
     python scripts/make_figures.py --illum      # I / L / R for one normal image per lighting condition
     python scripts/make_figures.py --relight    # 1 original + 12 relit copies
     python scripts/make_figures.py --gate       # gate heatmaps from full LumiGuard's gate training
+    python scripts/make_figures.py --overlay    # defect overlay with measurements and PASS/FAIL
     python scripts/make_figures.py --pipeline   # (1) intermediates I, L, R, zA, zB, gate, final map
     python scripts/make_figures.py --qualitative  # (2) rows = lighting, cols = input, PatchCore, DINO-only, LumiGuard, GT
     python scripts/make_figures.py --bars       # (3) AU-PRO regular vs changed per method (from CSVs)
@@ -127,6 +128,23 @@ def fig_gate(cfg: dict[str, Any], out_dir: Path) -> None:
           f"{m.gate_info['val_bce_fixed']:.4f})")
 
 
+def fig_overlay(cfg: dict[str, Any], out_dir: Path) -> Path:
+    """Defect overlay (heatmap, contours, labels, PASS/FAIL) for one defect image, full LumiGuard."""
+    from lumiguard.postprocess.measure import draw_overlay
+
+    ds, cfg, cat = dataset_or_synthetic(cfg)
+    cfg = deep_merge(cfg, _method_keys("configs/ablation/07_full.yaml"))
+    model = _fit_method(cfg, ds, cat)
+    light, item = _test_examples(ds, cfg, cat)[0]
+    p = model.predict(item["image"])
+    over = draw_overlay(item["image"], p["anomaly_map"], p["defects"], vmin=model.pixel_threshold * 0.5)
+    fig, ax = plt.subplots(figsize=(4, 4))
+    ax.imshow(over)
+    ax.set_title(f"{p['decision']} — {len(p['defects'])} defect(s) — {cat}/{light}", fontsize=8)
+    ax.axis("off")
+    return _save(fig, out_dir, "overlay_example.png")
+
+
 def fig_pipeline(cfg: dict[str, Any], out_dir: Path) -> Path:
     """(1) Pipeline intermediates for one defect example: I, L, R, zA, zB, gate, final map."""
     ds, cfg, cat = dataset_or_synthetic(cfg)
@@ -236,12 +254,12 @@ def fig_kshot(cfg: dict[str, Any], out_dir: Path) -> Path | None:
 
 def main() -> None:
     ap = add_config_args(argparse.ArgumentParser(description="report figures"))
-    for flag in ["illum", "relight", "gate", "pipeline", "qualitative", "bars", "kshot", "all"]:
+    for flag in ["illum", "relight", "gate", "overlay", "pipeline", "qualitative", "bars", "kshot", "all"]:
         ap.add_argument(f"--{flag}", action="store_true")
     args = ap.parse_args()
     cfg = config_from_args(args)
     out_dir = results_dir(cfg) / "figures"
-    jobs = {"illum": fig_illum, "relight": fig_relight, "gate": fig_gate, "pipeline": fig_pipeline, "qualitative": fig_qualitative,
+    jobs = {"illum": fig_illum, "relight": fig_relight, "gate": fig_gate, "overlay": fig_overlay, "pipeline": fig_pipeline, "qualitative": fig_qualitative,
             "bars": fig_bars, "kshot": fig_kshot}
     chosen = [k for k in jobs if getattr(args, k) or args.all]
     if not chosen:

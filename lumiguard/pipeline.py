@@ -30,7 +30,7 @@ from lumiguard.memory.bank import MemoryBank, ScoreNormaliser
 from lumiguard.postprocess.maps import anomaly_map, binarize, morphology, threshold_from_normals
 from lumiguard.postprocess.measure import decide, find_defects
 from lumiguard.preprocess.illumination import (
-    fit_reference, illumination_descriptor, illumination_shift, patch_illumination, split_from_config,
+    fit_r_ranges, fit_reference, illumination_descriptor, illumination_shift, patch_illumination, split_from_config,
 )
 from lumiguard.preprocess.register import register
 from lumiguard.preprocess.relight import make_relit_set
@@ -70,6 +70,7 @@ class LumiGuard:
         self.gate: Gate | None = None
         self.gate_info: dict[str, Any] = {}
         self.ref_img: np.ndarray | None = None
+        self.r_ranges: dict[str, tuple[float, float]] | None = None  # fixed R normalisation (fit on normals)
         self.ref_desc: tuple[np.ndarray, np.ndarray] | None = None
         self.ref_patch: tuple[np.ndarray, np.ndarray] | None = None
         self.pixel_threshold = float("inf")
@@ -87,7 +88,7 @@ class LumiGuard:
         out = []
         for img in images:
             t0 = time.perf_counter()
-            L, R, R_rgb = split_from_config(img, self.cfg, return_rgb=True)
+            L, R, R_rgb = split_from_config(img, self.cfg, return_rgb=True, ranges=self.r_ranges)
             t1 = time.perf_counter()
             e = {"img": img, "L": L, "R": R, "R_rgb": R_rgb,
                  "pillum": patch_illumination(L, img, self.grid,
@@ -164,7 +165,8 @@ class LumiGuard:
         Args:
             normal_images: list of k float32 (H, W, 3) normal training images.
             val_images: normal validation images (never test images) for score normalisers and
-                thresholds. If None, leave-one-image-out scores of the training images are used.
+                thresholds; with relighting on, their relit copies are used too, so the thresholds also
+                hold under changed lighting. If None, leave-one-image-out scores of the training images are used.
             figure_dir: if set, gate heatmaps of a few training samples are saved there.
         """
         cfg = self.cfg
@@ -173,6 +175,8 @@ class LumiGuard:
             self.ref_img = normal_images[0]
         originals = [self._prepare(im) for im in normal_images]
         k = len(originals)
+        if cfg["preprocess"]["illumination"].get("fixed_r_range", True):
+            self.r_ranges = fit_r_ranges(originals, cfg)
         rel = cfg["relight"]
         fit_imgs = list(originals)
         sources = list(range(k))
@@ -215,9 +219,9 @@ class LumiGuard:
         if self.mode == "learned":
             self._fit_gate(originals, rng, figure_dir)
 
-        # thresholds from normal validation images (or leave-one-out training images)
+        # thresholds from normal validation images and their relit copies (or leave-one-out training images)
         if val is not None:
-            maps = [self.predict(im, postprocess=False)["anomaly_map"] for im in val]
+            maps = [self.predict(im, postprocess=False)["anomaly_map"] for im in norm_imgs]
         else:
             maps = [self._map(self._patch_scores(e, exclude=i)["s"], e["img"].shape[:2]) for i, e in enumerate(E[:k])]
         pp = cfg["postprocess"]
