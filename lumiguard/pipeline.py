@@ -75,6 +75,7 @@ class LumiGuard:
         self.ref_patch: tuple[np.ndarray, np.ndarray] | None = None
         self.pixel_threshold = float("inf")
         self.image_threshold = float("inf")
+        self._groups: list[int] = []
 
     # ------------------------------------------------------------------ features
     def _prepare(self, img: np.ndarray) -> np.ndarray:
@@ -161,7 +162,7 @@ class LumiGuard:
 
     # ------------------------------------------------------------------ fit
     def fit(self, normal_images: list[np.ndarray], val_images: list[np.ndarray] | None = None,
-            figure_dir: str | Path | None = None) -> "LumiGuard":
+            figure_dir: str | Path | None = None, groups: list[int] | None = None) -> "LumiGuard":
         """Fit on the k normal training images (and optional normal validation images).
 
         Args:
@@ -170,6 +171,8 @@ class LumiGuard:
                 thresholds; with relighting on, their relit copies are used too, so the thresholds also
                 hold under changed lighting. If None, leave-one-image-out scores of the training images are used.
             figure_dir: if set, gate heatmaps of a few training samples are saved there.
+            groups: source-image id of every normal image (default: each image its own). Tiles of one
+                image share an id so leave-one-image-out scoring excludes all of them.
         """
         cfg = self.cfg
         rng = seed_everything(self.seed)
@@ -177,14 +180,15 @@ class LumiGuard:
             self.ref_img = normal_images[0]
         originals = [self._prepare(im) for im in normal_images]
         k = len(originals)
+        self._groups = list(groups) if groups is not None else list(range(k))
         if cfg["preprocess"]["illumination"].get("fixed_r_range", True):
             self.r_ranges = fit_r_ranges(originals, cfg)
         rel = cfg["relight"]
         fit_imgs = list(originals)
-        sources = list(range(k))
+        sources = list(self._groups)
         if rel["enabled"]:
             fit_imgs += make_relit_set(originals, rel["n_copies"], seed=self.seed, cfg=cfg)
-            sources += [i for i in range(k) for _ in range(rel["n_copies"])]
+            sources += [self._groups[i] for i in range(k) for _ in range(rel["n_copies"])]
         E = self._extract(fit_imgs)
         h, w = self.grid
         patch_src = np.repeat(np.asarray(sources), h * w)
@@ -225,7 +229,8 @@ class LumiGuard:
         if val is not None:
             maps = [self.predict(im, postprocess=False)["anomaly_map"] for im in norm_imgs]
         else:
-            maps = [self._map(self._patch_scores(e, exclude=i)["s"], e["img"].shape[:2]) for i, e in enumerate(E[:k])]
+            maps = [self._map(self._patch_scores(e, exclude=self._groups[i])["s"], e["img"].shape[:2])
+                    for i, e in enumerate(E[:k])]
         pp = cfg["postprocess"]
         self.pixel_threshold = threshold_from_normals(maps, pp["threshold_percentile"])
         self.image_threshold = float(max(m.max() for m in maps))
@@ -239,6 +244,7 @@ class LumiGuard:
         cfg = self.cfg
         g = cfg["gate"]
         k = len(originals)
+        multi = len(set(self._groups)) > 1  # leave-one-image-out possible
         imgs, masks, src = [], [], []
         for i, img in enumerate(originals):
             for j in range(g["n_pseudo_per_image"]):
@@ -248,11 +254,11 @@ class LumiGuard:
                 defect = make_relit_set([defect], 1, seed=int(rng.integers(1 << 30)), cfg=cfg)[0]
                 imgs += [normal, defect]
                 masks += [np.zeros(img.shape[:2], np.uint8), mask]
-                src += [i, i]
+                src += [self._groups[i], self._groups[i]]
         E = self._extract(imgs)
         X, ZA, ZB, Y, G = [], [], [], [], []
         for n, (e, m, s) in enumerate(zip(E, masks, src)):
-            zA, zB = self._z_scores(e, exclude=s if k > 1 else None)
+            zA, zB = self._z_scores(e, exclude=s if multi else None)
             lab = patch_labels(m, self.grid, g["defect_overlap"]).ravel()
             keep = lab >= 0
             x = self.gate_inputs(e)

@@ -39,34 +39,47 @@ def list_images(folder: str | Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGE_EXTS and not p.name.startswith("."))
 
 
-def load_image(path: str | Path, size: int | None) -> np.ndarray:
-    """Read an image as float32 RGB in [0,1], shape (size, size, 3) (or original size if ``size`` is None)."""
+def resize_shape(h: int, w: int, size: int, keep_aspect: bool) -> tuple[int, int]:
+    """Target (height, width): (size, size), or with ``keep_aspect`` the short side = ``size``."""
+    if not keep_aspect:
+        return size, size
+    scale = size / min(h, w)
+    return max(size, int(round(h * scale))), max(size, int(round(w * scale)))
+
+
+def load_image(path: str | Path, size: int | None, keep_aspect: bool = False) -> np.ndarray:
+    """Read an image as float32 RGB in [0,1].
+
+    Shape (size, size, 3); with ``keep_aspect`` the short side becomes ``size`` and the aspect ratio is kept
+    (e.g. 4224x1056 -> 1792x448 for size 448); original size if ``size`` is None.
+    """
     img = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if img is None:
         raise FileNotFoundError(path)
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     if size is not None:
-        img = cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)
+        th, tw = resize_shape(img.shape[0], img.shape[1], size, keep_aspect)
+        img = cv2.resize(img, (tw, th), interpolation=cv2.INTER_AREA)
     return img.astype(np.float32) / 255.0
 
 
-def load_mask(path: str | Path | None, size: int | None, shape: tuple[int, int] | None = None) -> np.ndarray:
-    """Read a mask as uint8 {0,1}, shape (size, size). Returns zeros of ``shape`` if ``path`` is None."""
+def load_mask(path: str | Path | None, shape: tuple[int, int]) -> np.ndarray:
+    """Read a mask as uint8 {0,1} resized (nearest) to ``shape`` = (H, W). Zeros of ``shape`` if ``path`` is None."""
     if path is None:
-        assert shape is not None
         return np.zeros(shape, np.uint8)
     m = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
     if m is None:
         raise FileNotFoundError(path)
-    if size is not None:
-        m = cv2.resize(m, (size, size), interpolation=cv2.INTER_NEAREST)
+    if m.shape != tuple(shape):
+        m = cv2.resize(m, (shape[1], shape[0]), interpolation=cv2.INTER_NEAREST)
     return (m > 127).astype(np.uint8)
 
 
-def load_item(rec: Record, size: int | None) -> dict[str, Any]:
-    """Load the pixels of ``rec`` into the common item dict (see module docstring)."""
-    image = load_image(rec.path, size)
-    mask = load_mask(rec.mask_path, size, image.shape[:2])
+def load_item(rec: Record, size: int | None, keep_aspect: bool = False) -> dict[str, Any]:
+    """Load the pixels of ``rec`` into the common item dict (see module docstring). The mask always has
+    the image's (H, W)."""
+    image = load_image(rec.path, size, keep_aspect)
+    mask = load_mask(rec.mask_path, image.shape[:2])
     return {
         "image": image,
         "mask": mask,
@@ -111,9 +124,10 @@ class AnomalyDataset:
 
     name = "base"
 
-    def __init__(self, root: str | Path, image_size: int | None = 448) -> None:
+    def __init__(self, root: str | Path, image_size: int | None = 448, keep_aspect: bool = False) -> None:
         self.root = Path(root)
         self.image_size = image_size
+        self.keep_aspect = keep_aspect
 
     def categories(self) -> list[str]:
         """Category folder names present on disk (sorted)."""
@@ -126,7 +140,7 @@ class AnomalyDataset:
 
     def load(self, rec: Record) -> dict[str, Any]:
         """Pixels of one record as the common item dict."""
-        return load_item(rec, self.image_size)
+        return load_item(rec, self.image_size, self.keep_aspect)
 
     def train_val(self, category: str, k: int, n_val: int, seed: int) -> tuple[list[Record], list[Record]]:
         """Few-shot training normals and validation normals (disjoint).

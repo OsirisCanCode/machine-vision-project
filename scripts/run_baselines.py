@@ -4,6 +4,7 @@ Usage::
 
     python scripts/run_baselines.py --data-config configs/mvtec_ad2.yaml [--dev] [--k 1 4 16] [--seeds 0 1 2]
 
+Non-square images are processed as square tiles (``lumiguard.tiling.TiledMethod``) for every method.
 PatchCore is a minimal re-implementation (wide_resnet50_2 layers 2+3, 3x3 average pooling, greedy
 coreset 0.1, 1-NN), used because ``anomalib`` is optional (plan Section 9). EfficientAD needs
 ``anomalib``; it is skipped with a message when anomalib cannot be imported.
@@ -28,6 +29,7 @@ from lumiguard.config import REPO_ROOT, add_config_args, config_from_args, load_
 from lumiguard.eval.run_eval import evaluate, lumiguard_factory
 from lumiguard.memory.bank import MemoryBank
 from lumiguard.postprocess.maps import anomaly_map
+from lumiguard.tiling import TiledMethod
 
 BASELINE_COLS = ["method", "category", "lighting", "k_shot", "image_auroc", "pixel_auroc", "au_pro_005",
                  "au_pro_03", "f1_max", "ms_per_image"]
@@ -108,7 +110,7 @@ def main() -> None:
             for m in args.methods:
                 if m == "patchcore":
                     cfg = config_from_args(args, over)
-                    frames.append(evaluate(cfg, lambda c: PatchCore(c, resolve_device(c)), "patchcore"))
+                    frames.append(evaluate(cfg, lambda c: TiledMethod(PatchCore(c, resolve_device(c))), "patchcore"))
                 elif m == "dino_only":
                     cfg = load_config(REPO_ROOT / "configs/ablation/01_dino_only.yaml", dev=args.dev, overrides=over,
                                       data_path=args.data_config)

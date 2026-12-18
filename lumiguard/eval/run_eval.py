@@ -144,10 +144,12 @@ def evaluate(cfg: dict[str, Any], make_method: Callable[[dict[str, Any]], Any], 
 
 
 def lumiguard_factory(cfg: dict[str, Any]) -> Any:
-    """Method factory for the LumiGuard pipeline (all ablation configs go through this)."""
+    """Method factory for the LumiGuard pipeline (all ablation configs go through this), tiled for
+    non-square images."""
     from lumiguard.pipeline import LumiGuard
+    from lumiguard.tiling import TiledMethod
 
-    return LumiGuard(cfg, resolve_device(cfg))
+    return TiledMethod(LumiGuard(cfg, resolve_device(cfg)))
 
 
 def main() -> None:

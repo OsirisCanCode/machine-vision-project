@@ -71,8 +71,14 @@ not evidence for or against the project's claim.
   `shift_3` (sheet_metal: 15 bad + 4 good each); train/validation are `regular`; `test_private` is `regular`,
   `test_private_mixed` is `mixed`. Masks are `test_public/ground_truth/bad/<stem>_mask.png` (90/90 present).
   `regular` → regular lighting, every other tag → changed lighting.
-- **Open: image aspect ratio.** sheet_metal images are 4224 × 1056 (4:1) but the loader resizes to a square;
-  an aspect-preserving tiling option is needed before real runs (HANDOFF_ANTIGRAVITY.md, prompt 2).
+- **Image aspect ratio → keep aspect + tiling (2026-12-18).** MVTec AD 2 images are not square (sheet_metal
+  4224 × 1056, walnuts 2448 × 2048). The loader now keeps the aspect ratio with the short side = `image_size`
+  (`data.keep_aspect: true`), and `lumiguard/tiling.py::TiledMethod` splits each image into the fewest square
+  tiles (side = short side, evenly spaced, overlapping if needed), runs the method per tile and averages the
+  per-tile maps back into one full-resolution map. Every method (LumiGuard, DINO-only, PatchCore) goes through
+  it, so comparisons stay fair. Training tiles keep their source-image id (`LumiGuard.fit(groups=...)`) so
+  leave-one-image-out excludes all tiles of an image. Square images are one tile: behaviour unchanged. The demo
+  still resizes uploads to a square.
 - **Validation normals:** datasets without a validation split (MVTec AD, VisA, M2AD) hold out normals from
   `train` that are disjoint from the k few-shot images.
 - **M2AD layout is assumed** (official protocol files not available locally); see `lumiguard/data/m2ad.py`.

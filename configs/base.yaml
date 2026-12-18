@@ -13,7 +13,8 @@ data:
   dataset: mvtec_ad2        # mvtec_ad2 | m2ad | mvtec_ad | visa | folder | synthetic
   root: data/mvtec_ad2
   categories: [sheet_metal, walnuts]
-  image_size: 448           # images resized to (image_size, image_size)
+  image_size: 448           # square size, or the short side with keep_aspect
+  keep_aspect: true         # keep the aspect ratio (short side = image_size); wide images are tiled
   k_shot: 4                 # number of normal training images
   n_val_normals: 4          # normal validation images used for thresholds / normalisers
   test_split: test_public

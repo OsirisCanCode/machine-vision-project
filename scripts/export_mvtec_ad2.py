@@ -74,11 +74,12 @@ def main() -> None:
         print(f"[export] no MVTec AD 2 categories under {cfg['data']['root']} — see BLOCKED.md")
         return
     from lumiguard.pipeline import LumiGuard
+    from lumiguard.tiling import TiledMethod
 
     preds = []
     for cat in cats:
         train, val = ds.train_val(cat, cfg["data"]["k_shot"], cfg["data"]["n_val_normals"], cfg["seed"])
-        model = LumiGuard(cfg, resolve_device(cfg)).fit([ds.load(r)["image"] for r in train],
+        model = TiledMethod(LumiGuard(cfg, resolve_device(cfg))).fit([ds.load(r)["image"] for r in train],
                                                         [ds.load(r)["image"] for r in val])
         for split in SPLITS:
             for rec in ds.records(cat, split):

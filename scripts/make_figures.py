@@ -31,6 +31,7 @@ from lumiguard.config import REPO_ROOT, add_config_args, config_from_args, deep_
 from lumiguard.data import build_dataset, lighting_group  # noqa: E402
 from lumiguard.preprocess.illumination import split_from_config  # noqa: E402
 from lumiguard.preprocess.relight import make_relit_set  # noqa: E402
+from lumiguard.tiling import TiledMethod  # noqa: E402
 
 
 def dataset_or_synthetic(cfg: dict[str, Any]) -> tuple[Any, dict[str, Any], str]:
@@ -95,7 +96,7 @@ def _fit_method(cfg: dict[str, Any], ds: Any, cat: str) -> Any:
     from lumiguard.pipeline import LumiGuard
 
     train, val = ds.train_val(cat, cfg["data"]["k_shot"], cfg["data"]["n_val_normals"], cfg["seed"])
-    return LumiGuard(cfg).fit([ds.load(r)["image"] for r in train], [ds.load(r)["image"] for r in val])
+    return TiledMethod(LumiGuard(cfg)).fit([ds.load(r)["image"] for r in train], [ds.load(r)["image"] for r in val])
 
 
 def _method_keys(path: str) -> dict[str, Any]:
@@ -123,7 +124,8 @@ def fig_gate(cfg: dict[str, Any], out_dir: Path) -> None:
     ds, cfg, cat = dataset_or_synthetic(cfg)
     cfg = deep_merge(cfg, _method_keys("configs/ablation/07_full.yaml"))
     train, val = ds.train_val(cat, cfg["data"]["k_shot"], cfg["data"]["n_val_normals"], cfg["seed"])
-    m = LumiGuard(cfg).fit([ds.load(r)["image"] for r in train], [ds.load(r)["image"] for r in val], figure_dir=out_dir)
+    m = TiledMethod(LumiGuard(cfg)).fit([ds.load(r)["image"] for r in train], [ds.load(r)["image"] for r in val],
+                                        figure_dir=out_dir)
     print(f"[figures] wrote {out_dir}/gate_*.png (gate val BCE {m.gate_info['val_bce']:.4f} vs fixed "
           f"{m.gate_info['val_bce_fixed']:.4f})")
 
@@ -177,9 +179,10 @@ def fig_qualitative(cfg: dict[str, Any], out_dir: Path) -> Path:
     va = [ds.load(r)["image"] for r in val]
     from lumiguard.pipeline import LumiGuard
 
-    methods = {"PatchCore": rb.PatchCore(cfg, "cpu" if cfg.get("dev_mode") else rb.resolve_device(cfg)).fit(tr, va),
-               "DINO-only": LumiGuard(deep_merge(cfg, _method_keys("configs/ablation/01_dino_only.yaml"))).fit(tr, va),
-               "LumiGuard": LumiGuard(deep_merge(cfg, _method_keys("configs/ablation/07_full.yaml"))).fit(tr, va)}
+    device = "cpu" if cfg.get("dev_mode") else rb.resolve_device(cfg)
+    methods = {"PatchCore": TiledMethod(rb.PatchCore(cfg, device)).fit(tr, va),
+               "DINO-only": TiledMethod(LumiGuard(deep_merge(cfg, _method_keys("configs/ablation/01_dino_only.yaml")))).fit(tr, va),
+               "LumiGuard": TiledMethod(LumiGuard(deep_merge(cfg, _method_keys("configs/ablation/07_full.yaml")))).fit(tr, va)}
     examples = _test_examples(ds, cfg, cat)
     fig, axes = plt.subplots(len(examples), 5, figsize=(11, 2.3 * len(examples)), squeeze=False)
     for i, (light, item) in enumerate(examples):

@@ -126,7 +126,9 @@ def main() -> None:
         rb = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(rb)
         cfg = load_config(None, dev=args.dev, data_path=args.data_config)
-        frames.append(evaluate(cfg, lambda c: rb.PatchCore(c, resolve_device(c)), "patchcore"))
+        from lumiguard.tiling import TiledMethod
+
+        frames.append(evaluate(cfg, lambda c: TiledMethod(rb.PatchCore(c, resolve_device(c))), "patchcore"))
     frames = [f for f in frames if len(f)]
     if not frames:
         print("[ablation] no results (no data?)")

@@ -21,7 +21,7 @@ def build_dataset(cfg: dict[str, Any]) -> AnomalyDataset:
     if name == "synthetic":
         return SyntheticDataset(image_size=d["image_size"], categories=d.get("categories"), seed=cfg.get("seed", 0))
     classes = {"mvtec_ad2": MVTecAD2, "mvtec_ad": MVTecAD, "visa": VisA, "m2ad": M2AD, "folder": FolderDataset}
-    return classes[name](d["root"], image_size=d["image_size"])
+    return classes[name](d["root"], image_size=d["image_size"], keep_aspect=bool(d.get("keep_aspect", False)))
 
 
 __all__ = ["AnomalyDataset", "Record", "build_dataset", "few_shot", "lighting_group", "load_item"]
