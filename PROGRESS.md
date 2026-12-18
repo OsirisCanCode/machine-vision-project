@@ -9,7 +9,7 @@ Last updated: 2026-12-18 — Current milestone: M2
 - [x] M1.T1 Metrics — commit `M1.T1`
 - [x] M1.T2 DINO feature extractor — commit `M1.T2`
 - [x] M1.T3 Memory bank — commit `M1.T3`
-- [ ] M1.T4 Baselines and evaluation runner
+- [x] M1.T4 Baselines and evaluation runner — commit `M1.T4` (dev run on synthetic data OK; full GPU run in BLOCKED.md)
 - [ ] M2.T1 Homomorphic split and illumination descriptors
 - [ ] M2.T2 Texture branch
 - [ ] M2.T3 Registration (optional stage)
@@ -56,6 +56,22 @@ Last updated: 2026-12-18 — Current milestone: M2
 - **AU-PRO** is computed exactly by sorting all pixel scores once (each region pixel contributes
   1/(|region|·n_regions) to PRO, each normal pixel 1/n_normal to FPR), interpolated at the FPR limit and
   divided by it.
+
+- **Pipeline built early (M1.T4).** `run_eval.py` needs a method to evaluate, and the DINO-only baseline is
+  exactly the LumiGuard pipeline with `fusion.mode: A_only` and relighting off. `pipeline.py` and the stage
+  modules it imports (illumination, texture, register, relight, gate, post-processing) were therefore first
+  committed with M1.T4; each later task commit adds that stage's tests, figures and acceptance checks.
+- **Ablation configs are dataset-agnostic.** `configs/ablation/*.yaml` hold only method keys; the dataset comes
+  from `--data-config` (e.g. `configs/mvtec_ad2.yaml`, `configs/datasets/visa.yaml`, `configs/dev.yaml`).
+- **`--dev` outputs go to `results/dev/`** (CSV files); real runs write to `results/`. Dev lines in
+  `results/LOG.md` are marked `--dev`.
+- **PatchCore** is a minimal re-implementation in `scripts/run_baselines.py` (wide_resnet50_2 layers 2+3,
+  3×3 avg-pool, layer-3 upsampled to layer-2 size, 1536-dim, coreset 0.1, 1-NN, Gaussian σ=4), since anomalib
+  is optional and not installed. EfficientAD is skipped without anomalib.
+- **Leave-one-image-out scoring.** Memory-bank rows remember their source image; gate-training patches (and
+  normaliser patches when no validation images exist) are scored without their own source image's patches.
+- **Metrics per lighting:** rows `all`, `regular`, `changed` and `tag:<raw tag>`; a subset with no good images
+  borrows the good images of the whole split for image-level metrics.
 
 ## Issues
 - `anomalib` is not installed locally, so the anomalib AUROC cross-check in `tests/test_metrics.py` is skipped.

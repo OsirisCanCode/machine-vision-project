@@ -1,0 +1,4 @@
+# (4) DINO + texture, fixed w = 0.5, no relighting.
+name: fixed_fusion
+relight: {enabled: false}
+fusion: {mode: fixed, fixed_w: 0.5}

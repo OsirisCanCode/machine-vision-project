@@ -1,0 +1,4 @@
+# (1) DINO-only baseline: Branch A + memory bank, no relighting, no gate.
+name: dino_only
+relight: {enabled: false}
+fusion: {mode: A_only}

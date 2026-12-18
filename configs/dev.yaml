@@ -7,6 +7,7 @@ data:
   k_shot: 4
   n_val_normals: 2
   max_test_images: 8
+  test_split: test
 features:
   dino:
     backbone: facebook/dinov2-small

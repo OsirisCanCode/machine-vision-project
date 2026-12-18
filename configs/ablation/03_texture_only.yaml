@@ -1,0 +1,4 @@
+# (3) Texture-only: Branch B (LBP + GLCM + wavelets on R) + memory bank.
+name: texture_only
+relight: {enabled: false}
+fusion: {mode: B_only}

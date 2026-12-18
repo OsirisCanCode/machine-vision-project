@@ -1,0 +1,7 @@
+name: own
+data:
+  dataset: folder
+  root: data/own
+  categories: []
+  test_split: test
+  image_size: 448

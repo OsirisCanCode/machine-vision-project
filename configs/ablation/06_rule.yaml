@@ -1,0 +1,4 @@
+# (6) + rule gate w = sigmoid(-alpha * |shift|).
+name: rule_gate
+relight: {enabled: true}
+fusion: {mode: rule}

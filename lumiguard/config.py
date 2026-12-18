@@ -42,8 +42,10 @@ def load_config(
     dev: bool = False,
     overrides: dict[str, Any] | None = None,
     base_path: str | Path = BASE_CONFIG,
+    data_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Load ``base.yaml``, merge the YAML at ``path`` (if any), then ``dev`` block, then ``overrides``.
+    """Load ``base.yaml``, merge ``data_path`` (dataset YAML, optional), the YAML at ``path`` (if any),
+    then the ``dev`` block, then ``overrides``.
 
     Args:
         path: optional override YAML (e.g. ``configs/mvtec_ad2.yaml`` or an ablation config).
@@ -56,6 +58,8 @@ def load_config(
         ``cfg["config_path"]`` the override path.
     """
     cfg = _read_yaml(base_path)
+    if data_path is not None:
+        cfg = deep_merge(cfg, _read_yaml(data_path))
     if path is not None:
         over = _read_yaml(path)
         parent = over.pop("inherit", None)
@@ -71,19 +75,29 @@ def load_config(
         cfg = deep_merge(cfg, overrides)
     cfg["dev_mode"] = bool(dev)
     cfg["config_path"] = str(path) if path is not None else str(base_path)
+    cfg["data_config_path"] = str(data_path) if data_path is not None else None
     return cfg
 
 
 def add_config_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     """Add ``--config`` and ``--dev`` flags to an argparse parser and return it."""
     parser.add_argument("--config", type=str, default=None, help="override YAML on top of base.yaml")
+    parser.add_argument("--data-config", type=str, default=None,
+                        help="dataset YAML merged before --config (e.g. configs/mvtec_ad2.yaml or configs/dev.yaml)")
     parser.add_argument("--dev", action="store_true", help="small, CPU-only dev mode")
     return parser
 
 
-def config_from_args(args: argparse.Namespace) -> dict[str, Any]:
-    """Build the config from parsed ``--config`` / ``--dev`` arguments."""
-    return load_config(args.config, dev=args.dev)
+def config_from_args(args: argparse.Namespace, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build the config from parsed ``--config`` / ``--data-config`` / ``--dev`` arguments."""
+    return load_config(args.config, dev=args.dev, overrides=overrides, data_path=getattr(args, "data_config", None))
+
+
+def results_dir(cfg: dict[str, Any]) -> Path:
+    """Directory for result files: ``paths.results`` or, in ``--dev`` mode, ``paths.results/dev``
+    (so smoke-test numbers never mix with real results)."""
+    root = REPO_ROOT / cfg["paths"]["results"]
+    return root / "dev" if cfg.get("dev_mode") else root
 
 
 def resolve_device(cfg: dict[str, Any]) -> str:

@@ -57,3 +57,14 @@ def test_score_normaliser() -> None:
     s = np.random.default_rng(0).normal(5, 2, 10000)
     z = ScoreNormaliser().fit(s)(s)
     assert abs(z.mean()) < 1e-3 and abs(z.std() - 1) < 1e-3
+
+
+def test_exclude_source_leave_one_out() -> None:
+    f = _feats(100)
+    src = np.repeat(np.arange(4), 25)
+    mb = MemoryBank(coreset_ratio=1.0).fit(f, src)
+    q = f[:5]  # rows of source 0
+    assert np.allclose(mb.score(q), 0, atol=1e-2)
+    assert (mb.score(q, exclude_source=0) > 1.0).all()  # own patches ignored
+    one = MemoryBank(coreset_ratio=1.0).fit(f[:10], np.zeros(10))
+    assert np.allclose(one.score(f[:3], exclude_source=0), 0, atol=1e-2)  # nothing left -> no exclusion

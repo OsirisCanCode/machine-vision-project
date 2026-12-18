@@ -32,3 +32,15 @@ Each item: **What** · **Why** · **Exact steps** · **Command to run afterwards
 3. VisA: https://github.com/amazon-science/spot-diff → `data/visa/<category>/Data/...` and `data/visa/split_csv/1cls.csv`.
 
 **Command to run afterwards:** `python -m lumiguard.eval.run_eval --config configs/datasets/mvtec_ad.yaml --dev` (and visa / m2ad)
+
+## GPU run: baselines (M1.T4)
+**Why:** PatchCore and DINO-only on the full MVTec AD 2 data need a GPU (DINOv2-base at 448 px, wide_resnet50 at 448 px).
+
+**Exact steps:**
+1. Finish the two items above (repo on GitHub, MVTec AD 2 in Drive).
+2. Open `notebooks/colab_runner.ipynb` in Colab with a GPU runtime, run cells 1–7.
+3. Run: `!python scripts/run_baselines.py --data-config configs/mvtec_ad2.yaml --k 1 4 16 --seeds 0 1 2`
+4. Optional EfficientAD: `!pip install anomalib` first; EfficientAD integration is not implemented yet (anomalib was not available to test against) — PatchCore + DINO-only are complete.
+5. Run the last notebook cell to copy `results/` to Drive, then copy `results/baselines.csv`, `results/runs/` and the new lines of `results/LOG.md` into the repo and commit.
+
+**Command to run afterwards:** `python scripts/make_tables.py` (after M5.T2) to turn the CSV into tables.

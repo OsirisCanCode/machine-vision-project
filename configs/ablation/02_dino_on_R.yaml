@@ -1,0 +1,6 @@
+# (2) DINO on the colour reflectance R_rgb instead of the raw image.
+name: dino_on_R
+relight: {enabled: false}
+fusion: {mode: A_only}
+features:
+  dino: {input: reflectance}

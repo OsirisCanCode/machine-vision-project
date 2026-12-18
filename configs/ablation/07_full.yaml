@@ -1,0 +1,4 @@
+# (7) Full LumiGuard: relit bank + learned illumination-aware gate.
+name: lumiguard_full
+relight: {enabled: true}
+fusion: {mode: learned}

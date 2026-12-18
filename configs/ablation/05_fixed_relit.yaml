@@ -1,0 +1,4 @@
+# (5) + relit memory bank (fixed w = 0.5).
+name: fixed_relit
+relight: {enabled: true}
+fusion: {mode: fixed, fixed_w: 0.5}

@@ -1,0 +1,6 @@
+name: m2ad
+data:
+  dataset: m2ad
+  root: data/m2ad
+  categories: []
+  test_split: test

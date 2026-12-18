@@ -1,0 +1,6 @@
+name: visa
+data:
+  dataset: visa
+  root: data/visa
+  categories: []
+  test_split: test

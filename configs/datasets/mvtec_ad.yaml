@@ -1,0 +1,6 @@
+name: mvtec_ad
+data:
+  dataset: mvtec_ad
+  root: data/mvtec_ad
+  categories: []
+  test_split: test

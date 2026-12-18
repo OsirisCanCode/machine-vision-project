@@ -1,0 +1,6 @@
+# (9) Full LumiGuard without wavelet features.
+name: full_no_wavelet
+relight: {enabled: true}
+fusion: {mode: learned}
+features:
+  texture: {wavelet: false}

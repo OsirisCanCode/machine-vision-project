@@ -79,6 +79,8 @@ class SyntheticDataset(AnomalyDataset):
         return list(self._cats)
 
     def records(self, category: str, split: str) -> list[Record]:
+        if split.startswith("test"):
+            split = "test"
         n = self.counts.get(split, 0)
         recs = []
         for i in range(n):

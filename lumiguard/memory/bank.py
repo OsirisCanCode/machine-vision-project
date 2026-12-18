@@ -80,6 +80,7 @@ class MemoryBank:
         self.device = device
         self.seed = seed
         self.bank: np.ndarray | None = None
+        self.sources: np.ndarray | None = None  # source-image id of each bank row
         self._index = None
 
     @classmethod
@@ -88,16 +89,24 @@ class MemoryBank:
         m = cfg["memory"]
         return cls(m["coreset_ratio"], m["projection_dim"], m["k"], m.get("max_coreset_input"), device, cfg.get("seed", 0))
 
-    def fit(self, features: np.ndarray) -> "MemoryBank":
-        """Store a coreset of ``features`` (N, C) float32. Returns self."""
+    def fit(self, features: np.ndarray, sources: np.ndarray | None = None) -> "MemoryBank":
+        """Store a coreset of ``features`` (N, C) float32. Returns self.
+
+        ``sources`` (N,) int optionally gives the source-image id of every row, so that
+        ``score(..., exclude_source=i)`` can ignore the patches of image ``i`` (leave-one-image-out).
+        """
         feats = np.ascontiguousarray(features, dtype=np.float32)
+        src = np.zeros(len(feats), np.int64) if sources is None else np.asarray(sources, np.int64)
         rng = np.random.default_rng(self.seed)
         if self.max_input and len(feats) > self.max_input:
-            feats = feats[rng.choice(len(feats), self.max_input, replace=False)]
+            keep = rng.choice(len(feats), self.max_input, replace=False)
+            feats, src = feats[keep], src[keep]
         if self.coreset_ratio < 1.0:
             n_select = max(1, int(round(len(feats) * self.coreset_ratio)))
-            feats = feats[greedy_coreset(feats, n_select, self.projection_dim, self.seed, self.device)]
+            keep = greedy_coreset(feats, n_select, self.projection_dim, self.seed, self.device)
+            feats, src = feats[keep], src[keep]
         self.bank = np.ascontiguousarray(feats)
+        self.sources = src
         self._build_index()
         return self
 
@@ -107,22 +116,31 @@ class MemoryBank:
             self._index = faiss.IndexFlatL2(self.bank.shape[1])
             self._index.add(self.bank)
 
-    def score(self, query: np.ndarray, k: int | None = None, chunk: int = 4096) -> np.ndarray:
+    def score(self, query: np.ndarray, k: int | None = None, chunk: int = 4096,
+              exclude_source: int | None = None) -> np.ndarray:
         """Mean Euclidean distance of each query row to its ``k`` nearest bank entries.
 
         Args:
             query: float32 (M, C).
             k: neighbours (default ``self.k``).
+            exclude_source: ignore bank rows from this source image (leave-one-image-out). Ignored
+                if that would leave no rows.
         Returns:
             float32 (M,).
         """
         assert self.bank is not None, "call fit() first"
-        k = int(min(k or self.k, len(self.bank)))
+        bank_np = self.bank
+        if exclude_source is not None and self.sources is not None:
+            keep = self.sources != exclude_source
+            if keep.any():
+                bank_np = self.bank[keep]
+            exclude_source = None if keep.all() else exclude_source
+        k = int(min(k or self.k, len(bank_np)))
         q = np.ascontiguousarray(query, dtype=np.float32)
-        if self._index is not None:
+        if self._index is not None and exclude_source is None:
             d2, _ = self._index.search(q, k)
             return np.sqrt(np.maximum(d2, 0)).mean(1).astype(np.float32)
-        bank = torch.from_numpy(self.bank).to(self.device)
+        bank = torch.from_numpy(np.ascontiguousarray(bank_np)).to(self.device)
         out = []
         for s in range(0, len(q), chunk):
             d = torch.cdist(torch.from_numpy(q[s:s + chunk]).to(self.device), bank)
@@ -136,7 +154,7 @@ class MemoryBank:
 
     def save(self, path: str | Path) -> None:
         """Save the bank and settings to a ``.pt`` file."""
-        torch.save({"bank": torch.from_numpy(self.bank), "k": self.k, "coreset_ratio": self.coreset_ratio,
+        torch.save({"bank": torch.from_numpy(self.bank), "sources": torch.from_numpy(self.sources), "k": self.k, "coreset_ratio": self.coreset_ratio,
                     "projection_dim": self.projection_dim, "seed": self.seed}, str(path))
 
     @classmethod
@@ -145,6 +163,7 @@ class MemoryBank:
         d = torch.load(str(path), map_location="cpu", weights_only=False)
         mb = cls(d["coreset_ratio"], d["projection_dim"], d["k"], None, device, d["seed"])
         mb.bank = d["bank"].numpy()
+        mb.sources = d["sources"].numpy() if "sources" in d else np.zeros(len(mb.bank), np.int64)
         mb._build_index()
         return mb
 

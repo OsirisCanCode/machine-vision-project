@@ -1,0 +1,6 @@
+# (8) Full LumiGuard without GLCM features.
+name: full_no_glcm
+relight: {enabled: true}
+fusion: {mode: learned}
+features:
+  texture: {glcm: false}
