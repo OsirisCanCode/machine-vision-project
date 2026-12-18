@@ -147,7 +147,9 @@ class LumiGuard:
         h, w = self.grid
         zA = self.norm_A(sA) if sA is not None else np.zeros((h, w), np.float32)
         zB = self.norm_B(sB) if sB is not None else np.zeros((h, w), np.float32)
-        return zA, zB
+        if self.cfg["fusion"].get("compress", "none") == "log":  # keep one branch from swamping the other
+            zA, zB = (np.sign(z) * np.log1p(np.abs(z)) for z in (zA, zB))
+        return zA.astype(np.float32), zB.astype(np.float32)
 
     def _patch_scores(self, e: dict[str, Any], exclude: int | None = None) -> dict[str, np.ndarray]:
         zA, zB = self._z_scores(e, exclude)

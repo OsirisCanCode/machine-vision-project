@@ -75,6 +75,7 @@ fusion:
   mode: learned             # A_only | B_only | fixed | rule | learned
   fixed_w: 0.5
   rule_alpha: 1.0
+  compress: none          # none | log  (sign(z)*log1p(|z|) on both z-scores before fusion)
 
 gate:
   hidden: 32

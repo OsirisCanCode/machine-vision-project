@@ -32,3 +32,9 @@ date | config | git commit | category | lighting | image_auroc | pixel_auroc | a
 2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_b | all | 0.9333 | 0.9788 | 0.5547 | 0.9058 | 0.9091 | 21.2
 2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_b | regular | 1.0000 | 0.9830 | 0.6437 | 0.9406 | 1.0000 | 21.2
 2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_b | changed | 0.6667 | 0.9714 | 0.5103 | 0.8717 | 0.8571 | 21.2
+2026-12-18 15:38 | dev.yaml+07_full.yaml --dev [lumiguard_full] k=4 seed=0 | 47b3556 | synthetic_a | all | 1.0000 | 0.9924 | 0.8401 | 0.9733 | 1.0000 | 33.3
+2026-12-18 15:38 | dev.yaml+07_full.yaml --dev [lumiguard_full] k=4 seed=0 | 47b3556 | synthetic_a | regular | 1.0000 | 0.9902 | 0.7975 | 0.9662 | 1.0000 | 33.3
+2026-12-18 15:38 | dev.yaml+07_full.yaml --dev [lumiguard_full] k=4 seed=0 | 47b3556 | synthetic_a | changed | 1.0000 | 0.9959 | 0.9070 | 0.9845 | 1.0000 | 33.3
+2026-12-18 15:38 | dev.yaml+07_full.yaml --dev [lumiguard_full] k=4 seed=0 | 47b3556 | synthetic_b | all | 1.0000 | 0.9871 | 0.7180 | 0.9530 | 1.0000 | 32.9
+2026-12-18 15:38 | dev.yaml+07_full.yaml --dev [lumiguard_full] k=4 seed=0 | 47b3556 | synthetic_b | regular | 1.0000 | 0.9898 | 0.8000 | 0.9667 | 1.0000 | 32.9
+2026-12-18 15:38 | dev.yaml+07_full.yaml --dev [lumiguard_full] k=4 seed=0 | 47b3556 | synthetic_b | changed | 1.0000 | 0.9892 | 0.7755 | 0.9626 | 1.0000 | 32.9

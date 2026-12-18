@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-18 — Current milestone: M3
+Last updated: 2026-12-18 — Current milestone: M4
 
 ## Milestones
 - [x] M0.T1 Repo skeleton and CLAUDE.md — commit (see git log `M0.T1`)
@@ -17,7 +17,7 @@ Last updated: 2026-12-18 — Current milestone: M3
 - [x] M3.T1 Synthetic relighting — commit `M3.T1` (`results/figures/relight_grid.png`, synthetic image until real data exists)
 - [x] M3.T2 Pseudo-defects — commit `M3.T2`
 - [x] M3.T3 Gate model and training — commit `M3.T3` (tiny-task test: loss decreases, learned beats fixed; heatmaps `results/figures/gate_*.png`)
-- [ ] M3.T4 Full pipeline
+- [x] M3.T4 Full pipeline — commit `M3.T4` (end-to-end test image AUROC > 0.8 on 4+4 synthetic images; `--dev` run of `07_full` done)
 - [ ] M4.T1 Post-processing and measurement
 - [ ] M4.T2 Ablation runner
 - [ ] M4.T3 Benchmark export and extra datasets
@@ -88,6 +88,11 @@ Last updated: 2026-12-18 — Current milestone: M3
   synthetic image, not by patch.
 
 ## Issues
+- **z-score scale imbalance (synthetic dev data):** texture z-scores on the synthetic defects reach ~10³ while DINO
+  z-scores stay < 10, so the fused score follows zB whatever w is (full LumiGuard ≈ texture-only on
+  `synthetic_a`). The plan's plain z-score fusion stays the default; `fusion.compress: log` (sign·log1p|z|, rank
+  preserving within each branch) was added as an option. Check the zA/zB ranges on MVTec AD 2 first; if one branch
+  swamps the other there too, run the ablation with `fusion.compress: log` and record the decision here.
 - **Gate on synthetic dev data (observation, not a result):** on `configs/dev.yaml` the learned gate stays near
   w ≈ 0.5 (val BCE 0.371 vs fixed 0.367), because both branches already separate the easy synthetic defects. The
   gate can learn a lighting-dependent weighting (see `tests/test_gate.py`); whether it helps must be measured on
