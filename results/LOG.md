@@ -20,3 +20,15 @@ date | config | git commit | category | lighting | image_auroc | pixel_auroc | a
 2026-12-18 15:33 | dev.yaml+01_dino_only.yaml --dev [dino_only] k=4 seed=0 | 1c62322 | synthetic_b | regular | 1.0000 | 0.9920 | 0.8161 | 0.9694 | 1.0000 | 21.1
 2026-12-18 15:33 | dev.yaml+01_dino_only.yaml --dev [dino_only] k=4 seed=0 | 1c62322 | synthetic_b | changed | 0.6667 | 0.9804 | 0.6539 | 0.9059 | 0.8571 | 21.1
 2026-12-18 15:33 | dev.yaml+01_dino_only.yaml --dev [dino_only] k=4 seed=0 | 1c62322 | synthetic_b | tag:changed | 0.6667 | 0.9804 | 0.6539 | 0.9059 | 0.8571 | 21.1
+2026-12-18 15:36 | dev.yaml+03_texture_only.yaml --dev [texture_only] k=4 seed=0 | af1a2b9 | synthetic_a | all | 1.0000 | 0.9925 | 0.8388 | 0.9731 | 1.0000 | 15.0
+2026-12-18 15:36 | dev.yaml+03_texture_only.yaml --dev [texture_only] k=4 seed=0 | af1a2b9 | synthetic_a | regular | 1.0000 | 0.9900 | 0.7946 | 0.9658 | 1.0000 | 15.0
+2026-12-18 15:36 | dev.yaml+03_texture_only.yaml --dev [texture_only] k=4 seed=0 | af1a2b9 | synthetic_a | changed | 1.0000 | 0.9963 | 0.9102 | 0.9850 | 1.0000 | 15.0
+2026-12-18 15:36 | dev.yaml+03_texture_only.yaml --dev [texture_only] k=4 seed=0 | af1a2b9 | synthetic_b | all | 1.0000 | 0.9843 | 0.6620 | 0.9370 | 1.0000 | 15.1
+2026-12-18 15:36 | dev.yaml+03_texture_only.yaml --dev [texture_only] k=4 seed=0 | af1a2b9 | synthetic_b | regular | 1.0000 | 0.9901 | 0.8047 | 0.9674 | 1.0000 | 15.1
+2026-12-18 15:36 | dev.yaml+03_texture_only.yaml --dev [texture_only] k=4 seed=0 | af1a2b9 | synthetic_b | changed | 1.0000 | 0.9733 | 0.5648 | 0.8969 | 1.0000 | 15.1
+2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_a | all | 1.0000 | 0.9826 | 0.6312 | 0.9385 | 1.0000 | 21.5
+2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_a | regular | 1.0000 | 0.9918 | 0.8758 | 0.9793 | 1.0000 | 21.5
+2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_a | changed | 1.0000 | 0.9756 | 0.4697 | 0.9116 | 1.0000 | 21.5
+2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_b | all | 0.9333 | 0.9788 | 0.5547 | 0.9058 | 0.9091 | 21.2
+2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_b | regular | 1.0000 | 0.9830 | 0.6437 | 0.9406 | 1.0000 | 21.2
+2026-12-18 15:36 | dev.yaml+02_dino_on_R.yaml --dev [dino_on_R] k=4 seed=0 | af1a2b9 | synthetic_b | changed | 0.6667 | 0.9714 | 0.5103 | 0.8717 | 0.8571 | 21.2

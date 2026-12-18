@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-18 — Current milestone: M2
+Last updated: 2026-12-18 — Current milestone: M3
 
 ## Milestones
 - [x] M0.T1 Repo skeleton and CLAUDE.md — commit (see git log `M0.T1`)
@@ -13,7 +13,7 @@ Last updated: 2026-12-18 — Current milestone: M2
 - [x] M2.T1 Homomorphic split and illumination descriptors — commit `M2.T1` (figure `results/figures/illum_split.png`, synthetic data until MVTec AD 2 is available)
 - [x] M2.T2 Texture branch — commit `M2.T2`. Time per 1024×1024 image, 32×32 grid, Apple M4 CPU: LBP 84 ms, GLCM 55 ms (vectorised), wavelets 9 ms, total ≈ 144 ms (median of 3)
 - [x] M2.T3 Registration (optional stage) — commit `M2.T3`
-- [ ] M2.T4 Single-branch runs
+- [x] M2.T4 Single-branch runs — commit `M2.T4` (`--dev` runs on synthetic data done; GPU runs in BLOCKED.md)
 - [ ] M3.T1 Synthetic relighting
 - [ ] M3.T2 Pseudo-defects
 - [ ] M3.T3 Gate model and training

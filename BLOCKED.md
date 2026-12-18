@@ -44,3 +44,14 @@ Each item: **What** · **Why** · **Exact steps** · **Command to run afterwards
 5. Run the last notebook cell to copy `results/` to Drive, then copy `results/baselines.csv`, `results/runs/` and the new lines of `results/LOG.md` into the repo and commit.
 
 **Command to run afterwards:** `python scripts/make_tables.py` (after M5.T2) to turn the CSV into tables.
+
+## GPU run: single-branch runs (M2.T4)
+**Why:** Texture-only and DINO-on-R runs on real MVTec AD 2 data (DINO needs a GPU at 448 px).
+
+**Exact steps:**
+1. In Colab (cells 1–7 done):
+2. `!python -m lumiguard.eval.run_eval --data-config configs/mvtec_ad2.yaml --config configs/ablation/03_texture_only.yaml`
+3. `!python -m lumiguard.eval.run_eval --data-config configs/mvtec_ad2.yaml --config configs/ablation/02_dino_on_R.yaml`
+4. Copy `results/runs/*.csv` and the new `results/LOG.md` lines back into the repo and commit.
+
+**Command to run afterwards:** `python scripts/make_tables.py`
