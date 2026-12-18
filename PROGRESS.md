@@ -22,7 +22,7 @@ Last updated: 2026-12-18 — Current milestone: M5
 - [x] M4.T2 Ablation runner — commit `M4.T2` (`--dev` produces `results/dev/ablation.csv` and `results/dev/tables/ablation.md`; full runs in BLOCKED.md)
 - [x] M4.T3 Benchmark export and extra datasets — commit `M4.T3` (exporter SKELETON: official format not available, see BLOCKED.md; merge script `scripts/make_tables.py` works on existing CSVs; dataset configs in `configs/datasets/`)
 - [x] M4.T4 Timing and memory — commit `M4.T4` (`results/dev/timing.csv`, CPU/synthetic; GPU timing in BLOCKED.md)
-- [ ] M5.T1 Gradio demo
+- [x] M5.T1 Gradio demo — commit `M5.T1` (`python demo/app.py --selftest` OK; LumiGuard ≈ 124 ms per 448 px image on Apple M4 CPU with dinov2-small, synthetic images)
 - [ ] M5.T2 Figures and tables
 - [ ] M5.T3 Final review and README
 - [ ] M6.T1 Video tracking (extension)
@@ -97,6 +97,9 @@ Last updated: 2026-12-18 — Current milestone: M5
   validation normals plus their synthetic relit copies (still no test data). On the synthetic dev set this gave
   8/8 correct PASS/FAIL decisions.
 - **Defect areas** are measured after opening+closing with an elliptical kernel, so sharp corners lose a few pixels.
+
+- **Demo validation split:** with ≥ 4 uploaded normals a quarter is held out for thresholds; with 2–3 images
+  thresholds come from leave-one-image-out scores. The threshold slider multiplies the fitted thresholds.
 
 ## Issues
 - **z-score scale imbalance (synthetic dev data):** texture z-scores on the synthetic defects reach ~10³ while DINO
