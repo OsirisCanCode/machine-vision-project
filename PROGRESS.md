@@ -1,34 +1,59 @@
 # Progress
-Last updated: 2026-12-18 — Current milestone: M5
+Last updated: 2026-12-18 — Current milestone: M0–M6 done in code; real-data runs blocked (see BLOCKED.md)
+
+## Summary
+**Done.** Every task M0.T1–M6.T1 is implemented, tested (`pytest`: 69 passed, 1 skipped — the anomalib
+cross-check) and committed. Every script runs end to end in `--dev` mode on the synthetic dataset on a laptop
+CPU: baselines (PatchCore, DINO-only), single-branch runs, full LumiGuard, the 9-config ablation, timing, server
+export (skeleton), tables, figures, demo self-test and video tracking.
+
+**Not done — needs a human (details in `BLOCKED.md`).** No dataset is on this machine and there is no GPU, so
+**there are no real results yet**: `results/baselines.csv`, `results/ablation.csv` and `results/main_table.csv`
+do not exist, and the project's claim (higher AU-PRO under changed lighting than PatchCore / DINO-only without a
+loss under regular lighting) is **untested**. Everything in `results/dev/` and every `--dev` line in
+`results/LOG.md` is a synthetic smoke test. The figures in `results/figures/` were made from synthetic images
+and must be regenerated once MVTec AD 2 is available. The MVTec AD 2 export format is unverified.
+
+**Next command for a human** (after putting MVTec AD 2 in `data/mvtec_ad2/` or Drive):
+
+    python -m lumiguard.data.mvtec_ad2 --list
+
+then, in Colab (`notebooks/colab_runner.ipynb`, GPU):
+
+    python scripts/run_baselines.py --data-config configs/mvtec_ad2.yaml --k 1 4 16 --seeds 0 1 2
+    python scripts/run_ablation.py --data-config configs/mvtec_ad2.yaml
+    python scripts/make_tables.py && python scripts/make_figures.py --all
 
 ## Milestones
-- [x] M0.T1 Repo skeleton and CLAUDE.md — commit (see git log `M0.T1`)
-- [x] M0.T2 Config and seeding — commit `M0.T2`
-- [x] M0.T3 Colab runner — commit `M0.T3`
-- [x] M0.T4 Dataset loaders — commit `M0.T4`
-- [x] M1.T1 Metrics — commit `M1.T1`
-- [x] M1.T2 DINO feature extractor — commit `M1.T2`
-- [x] M1.T3 Memory bank — commit `M1.T3`
-- [x] M1.T4 Baselines and evaluation runner — commit `M1.T4` (dev run on synthetic data OK; full GPU run in BLOCKED.md)
-- [x] M2.T1 Homomorphic split and illumination descriptors — commit `M2.T1` (figure `results/figures/illum_split.png`, synthetic data until MVTec AD 2 is available)
-- [x] M2.T2 Texture branch — commit `M2.T2`. Time per 1024×1024 image, 32×32 grid, Apple M4 CPU: LBP 84 ms, GLCM 55 ms (vectorised), wavelets 9 ms, total ≈ 144 ms (median of 3)
-- [x] M2.T3 Registration (optional stage) — commit `M2.T3`
-- [x] M2.T4 Single-branch runs — commit `M2.T4` (`--dev` runs on synthetic data done; GPU runs in BLOCKED.md)
-- [x] M3.T1 Synthetic relighting — commit `M3.T1` (`results/figures/relight_grid.png`, synthetic image until real data exists)
-- [x] M3.T2 Pseudo-defects — commit `M3.T2`
-- [x] M3.T3 Gate model and training — commit `M3.T3` (tiny-task test: loss decreases, learned beats fixed; heatmaps `results/figures/gate_*.png`)
-- [x] M3.T4 Full pipeline — commit `M3.T4` (end-to-end test image AUROC > 0.8 on 4+4 synthetic images; `--dev` run of `07_full` done)
-- [x] M4.T1 Post-processing and measurement — commit `M4.T1` (`results/figures/overlay_example.png`)
-- [x] M4.T2 Ablation runner — commit `M4.T2` (`--dev` produces `results/dev/ablation.csv` and `results/dev/tables/ablation.md`; full runs in BLOCKED.md)
-- [x] M4.T3 Benchmark export and extra datasets — commit `M4.T3` (exporter SKELETON: official format not available, see BLOCKED.md; merge script `scripts/make_tables.py` works on existing CSVs; dataset configs in `configs/datasets/`)
-- [x] M4.T4 Timing and memory — commit `M4.T4` (`results/dev/timing.csv`, CPU/synthetic; GPU timing in BLOCKED.md)
-- [x] M5.T1 Gradio demo — commit `M5.T1` (`python demo/app.py --selftest` OK; LumiGuard ≈ 124 ms per 448 px image on Apple M4 CPU with dinov2-small, synthetic images)
-- [x] M5.T2 Figures and tables — commit `M5.T2` (image figures from synthetic data until MVTec AD 2 exists; CSV figures/tables skip missing CSVs with a message; dev versions in `results/dev/`)
-- [x] M5.T3 Final review and README — commit `M5.T3` (review findings below; README commands verified in `--dev` mode)
-- [x] M6.T1 Video tracking (extension) — commit `M6.T1` (Farneback flow + constant-velocity Kalman, confirmed after ≥ 3 frames; synthetic moving-defect test)
+- [x] M0.T1 Repo skeleton and CLAUDE.md — commit f544bc0, ebc3c8b
+- [x] M0.T2 Config and seeding — commit 2799656
+- [x] M0.T3 Colab runner — commit a6d96a7
+- [x] M0.T4 Dataset loaders — commit c3d04f6
+- [x] M1.T1 Metrics — commit 96535fe
+- [x] M1.T2 DINO feature extractor — commit 63b09d3
+- [x] M1.T3 Memory bank — commit 1c62322
+- [x] M1.T4 Baselines and evaluation runner — commit f1d28e2 (dev run on synthetic data OK; full GPU run in BLOCKED.md)
+- [x] M2.T1 Homomorphic split and illumination descriptors — commit cd61e68 (figure `results/figures/illum_split.png`, synthetic data until MVTec AD 2 is available)
+- [x] M2.T2 Texture branch — commit 43e350b. Time per 1024×1024 image, 32×32 grid, Apple M4 CPU: LBP 84 ms, GLCM 55 ms (vectorised), wavelets 9 ms, total ≈ 144 ms (median of 3)
+- [x] M2.T3 Registration (optional stage) — commit af1a2b9
+- [x] M2.T4 Single-branch runs — commit 7f741ac (`--dev` runs on synthetic data done; GPU runs in BLOCKED.md)
+- [x] M3.T1 Synthetic relighting — commit 16628cb (`results/figures/relight_grid.png`, synthetic image until real data exists)
+- [x] M3.T2 Pseudo-defects — commit 18d6159
+- [x] M3.T3 Gate model and training — commit 47b3556 (tiny-task test: loss decreases, learned beats fixed; heatmaps `results/figures/gate_*.png`)
+- [x] M3.T4 Full pipeline — commit cdf9850 (end-to-end test image AUROC > 0.8 on 4+4 synthetic images; `--dev` run of `07_full` done)
+- [x] M4.T1 Post-processing and measurement — commit 6306a6a (`results/figures/overlay_example.png`)
+- [x] M4.T2 Ablation runner — commit 197791b (`--dev` produces `results/dev/ablation.csv` and `results/dev/tables/ablation.md`; full runs in BLOCKED.md)
+- [x] M4.T3 Benchmark export and extra datasets — commit e6aca10, b6eae76 (exporter SKELETON: official format not available, see BLOCKED.md; merge script `scripts/make_tables.py` works on existing CSVs; dataset configs in `configs/datasets/`)
+- [x] M4.T4 Timing and memory — commit f7e9a3b (`results/dev/timing.csv`, CPU/synthetic; GPU timing in BLOCKED.md)
+- [x] M5.T1 Gradio demo — commit 05cce1e (`python demo/app.py --selftest` OK; LumiGuard ≈ 124 ms per 448 px image on Apple M4 CPU with dinov2-small, synthetic images)
+- [x] M5.T2 Figures and tables — commit 5131041 (image figures from synthetic data until MVTec AD 2 exists; CSV figures/tables skip missing CSVs with a message; dev versions in `results/dev/`)
+- [x] M5.T3 Final review and README — commit c2e8738 (review findings below; README commands verified in `--dev` mode)
+- [x] M6.T1 Video tracking (extension) — commit bf65dc4 (Farneback flow + constant-velocity Kalman, confirmed after ≥ 3 frames; synthetic moving-defect test)
 
 ## Results so far
-(none yet — no real dataset is available locally; see BLOCKED.md)
+No real-data runs yet (datasets and GPU runs are in BLOCKED.md). `results/LOG.md` only holds `--dev` smoke-test
+lines on the synthetic dataset (marked `--dev`, CSVs in `results/dev/`); they check that the code runs and are
+not evidence for or against the project's claim.
 
 ## Decisions
 - **Repository root = `lumiguard/` of the plan layout.** The git repo `machine-vision-project` already existed,
