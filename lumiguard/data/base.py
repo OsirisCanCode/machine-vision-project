@@ -152,7 +152,8 @@ class AnomalyDataset:
             for split in self.splits():
                 counts: dict[str, int] = {}
                 for r in self.records(cat, split):
-                    key = f"{r.lighting or '-'}|{'bad' if r.label else 'good'}"
+                    status = {0: "good", 1: "bad"}.get(r.label, "unlabelled")  # -1 = ground truth only on the server
+                    key = f"{r.lighting or '-'}|{status}"
                     counts[key] = counts.get(key, 0) + 1
                 if counts:
                     out[cat][split] = counts
