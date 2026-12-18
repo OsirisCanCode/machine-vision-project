@@ -1,0 +1,21 @@
+# Small synthetic run that needs no datasets and no GPU (smoke test of the whole stack).
+name: dev_synthetic
+data:
+  dataset: synthetic
+  categories: [synthetic_a, synthetic_b]
+  image_size: 128
+  k_shot: 4
+  n_val_normals: 2
+  max_test_images: 8
+features:
+  dino:
+    backbone: facebook/dinov2-small
+    input_size: 224
+    batch_size: 4
+relight:
+  n_copies: 2
+memory:
+  coreset_ratio: 0.25
+gate:
+  epochs: 5
+device: cpu

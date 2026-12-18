@@ -1,0 +1,121 @@
+# LumiGuard — every hyperparameter lives here. Other configs override keys of this file (deep merge).
+name: base
+seed: 0
+device: auto            # auto | cpu | cuda | mps
+
+paths:
+  data_root: data
+  results: results
+  cache: results/cache
+  raw: results/raw          # score maps (.npy)
+
+data:
+  dataset: mvtec_ad2        # mvtec_ad2 | m2ad | mvtec_ad | visa | folder | synthetic
+  root: data/mvtec_ad2
+  categories: [sheet_metal, walnuts]
+  image_size: 448           # images resized to (image_size, image_size)
+  k_shot: 4                 # number of normal training images
+  n_val_normals: 4          # normal validation images used for thresholds / normalisers
+  test_split: test_public
+  max_test_images: null     # cap per category (null = all)
+
+preprocess:
+  register: false
+  register_min_inliers: 15
+  register_ratio: 0.75
+  register_ransac_thresh: 3.0
+  illumination:
+    method: gaussian        # gaussian | fft
+    sigma_frac: 0.0625      # 1/16 of image width
+    eps: 1.0e-4
+    fft: {gH: 1.5, gL: 0.5, c: 1.0, D0_frac: 0.05}
+    patch_features: cos_sin # cos | cos_sin  -> 6 or 7 per-patch features
+
+relight:
+  enabled: true
+  n_copies: 8
+  gamma: [0.5, 2.0]
+  gain: [0.4, 2.5]
+  poly_amplitude: 0.5       # max |coefficient| of the degree-2 log-field
+  ramp_strength: [0.0, 1.0] # log-domain ramp amplitude
+  blob_prob: 0.5
+  blob_gain: [0.2, 1.0]
+  blob_sigma_frac: [0.1, 0.4]
+  color_scale: [0.85, 1.15]
+  n_specular: [0, 3]
+  specular_gain: [0.3, 1.0]
+  specular_sigma_frac: [0.01, 0.04]
+
+features:
+  dino:
+    enabled: true
+    backbone: facebook/dinov2-base
+    layers: [8, 11]
+    layer_merge: mean       # mean | concat
+    input: raw              # raw | reflectance
+    batch_size: 8
+    input_size: 448         # model input; grid = input_size / patch_size
+  texture:
+    enabled: true
+    lbp: true
+    glcm: true
+    wavelet: true
+    glcm_levels: 16
+    glcm_distances: [1, 2]
+    pca_dims: 32            # null = no PCA
+    n_jobs: 1
+
+memory:
+  coreset_ratio: 0.1
+  projection_dim: 128
+  k: 1
+  max_coreset_input: 200000  # subsample before coreset if more patches than this
+
+fusion:
+  mode: learned             # A_only | B_only | fixed | rule | learned
+  fixed_w: 0.5
+  rule_alpha: 1.0
+
+gate:
+  hidden: 32
+  lr: 1.0e-3
+  epochs: 20
+  patience: 3
+  batch_size: 4096
+  n_pseudo_per_image: 4
+  defect_overlap: 0.5
+  pseudo_types: [cutpaste, perlin, scratch, spot]
+
+postprocess:
+  smooth_sigma: 4.0
+  threshold_method: percentile  # percentile | otsu | adaptive
+  threshold_percentile: 99.0
+  morph_kernel: 5
+  min_area_px: 10
+  mm_per_px: null
+
+eval:
+  save_maps: true
+  max_fpr_list: [0.05, 0.3]
+
+# Applied on top of everything else when --dev is passed.
+dev:
+  data:
+    categories_limit: 2
+    k_shot: 4
+    image_size: 256
+    n_val_normals: 2
+    max_test_images: 8
+  features:
+    dino:
+      backbone: facebook/dinov2-small
+      input_size: 224
+      layers: [8, 11]
+      batch_size: 4
+  relight:
+    n_copies: 2
+  memory:
+    coreset_ratio: 0.25
+  gate:
+    epochs: 5
+  device: cpu

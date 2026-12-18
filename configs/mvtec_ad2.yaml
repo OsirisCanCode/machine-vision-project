@@ -1,0 +1,7 @@
+# MVTec AD 2 main benchmark.
+name: mvtec_ad2
+data:
+  dataset: mvtec_ad2
+  root: data/mvtec_ad2
+  categories: [can, fabric, fruit_jelly, rice, sheet_metal, vial, wallplugs, walnuts]
+  test_split: test_public

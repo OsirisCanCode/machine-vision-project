@@ -1,0 +1,96 @@
+"""Configuration loading: base YAML + override YAML (deep merge) + optional dev overrides.
+
+Configs are plain nested dicts. Use ``load_config`` from scripts and ``add_config_args`` to add the
+standard ``--config`` / ``--dev`` CLI flags.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BASE_CONFIG = REPO_ROOT / "configs" / "base.yaml"
+
+
+def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Return a new dict: ``base`` with ``override`` merged in recursively.
+
+    Nested dicts are merged key by key; any other value in ``override`` replaces the base value.
+    Neither input is modified.
+    """
+    out = copy.deepcopy(base)
+    for key, value in (override or {}).items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = deep_merge(out[key], value)
+        else:
+            out[key] = copy.deepcopy(value)
+    return out
+
+
+def _read_yaml(path: str | Path) -> dict[str, Any]:
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def load_config(
+    path: str | Path | None = None,
+    dev: bool = False,
+    overrides: dict[str, Any] | None = None,
+    base_path: str | Path = BASE_CONFIG,
+) -> dict[str, Any]:
+    """Load ``base.yaml``, merge the YAML at ``path`` (if any), then ``dev`` block, then ``overrides``.
+
+    Args:
+        path: optional override YAML (e.g. ``configs/mvtec_ad2.yaml`` or an ablation config).
+            An override file may itself name a parent with ``inherit: <path>``.
+        dev: if True, the ``dev:`` block of the merged config is applied on top.
+        overrides: optional dict merged last (used by tests and scripts).
+        base_path: the base config file.
+    Returns:
+        The merged config dict. ``cfg["dev_mode"]`` records whether dev mode was applied and
+        ``cfg["config_path"]`` the override path.
+    """
+    cfg = _read_yaml(base_path)
+    if path is not None:
+        over = _read_yaml(path)
+        parent = over.pop("inherit", None)
+        if parent is not None:
+            parent_path = Path(parent)
+            if not parent_path.is_absolute():
+                parent_path = REPO_ROOT / parent_path
+            cfg = deep_merge(cfg, _read_yaml(parent_path))
+        cfg = deep_merge(cfg, over)
+    if dev:
+        cfg = deep_merge(cfg, cfg.get("dev", {}))
+    if overrides:
+        cfg = deep_merge(cfg, overrides)
+    cfg["dev_mode"] = bool(dev)
+    cfg["config_path"] = str(path) if path is not None else str(base_path)
+    return cfg
+
+
+def add_config_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
+    """Add ``--config`` and ``--dev`` flags to an argparse parser and return it."""
+    parser.add_argument("--config", type=str, default=None, help="override YAML on top of base.yaml")
+    parser.add_argument("--dev", action="store_true", help="small, CPU-only dev mode")
+    return parser
+
+
+def config_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    """Build the config from parsed ``--config`` / ``--dev`` arguments."""
+    return load_config(args.config, dev=args.dev)
+
+
+def resolve_device(cfg: dict[str, Any]) -> str:
+    """Return the torch device string for ``cfg['device']`` (``auto`` picks cuda > cpu)."""
+    dev = cfg.get("device", "auto")
+    if dev != "auto":
+        return dev
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"
