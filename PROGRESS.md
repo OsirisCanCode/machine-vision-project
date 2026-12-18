@@ -25,7 +25,7 @@ Last updated: 2026-12-18 — Current milestone: M5
 - [x] M5.T1 Gradio demo — commit `M5.T1` (`python demo/app.py --selftest` OK; LumiGuard ≈ 124 ms per 448 px image on Apple M4 CPU with dinov2-small, synthetic images)
 - [x] M5.T2 Figures and tables — commit `M5.T2` (image figures from synthetic data until MVTec AD 2 exists; CSV figures/tables skip missing CSVs with a message; dev versions in `results/dev/`)
 - [x] M5.T3 Final review and README — commit `M5.T3` (review findings below; README commands verified in `--dev` mode)
-- [ ] M6.T1 Video tracking (extension)
+- [x] M6.T1 Video tracking (extension) — commit `M6.T1` (Farneback flow + constant-velocity Kalman, confirmed after ≥ 3 frames; synthetic moving-defect test)
 
 ## Results so far
 (none yet — no real dataset is available locally; see BLOCKED.md)
