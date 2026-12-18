@@ -10,9 +10,9 @@ Last updated: 2026-12-18 — Current milestone: M2
 - [x] M1.T2 DINO feature extractor — commit `M1.T2`
 - [x] M1.T3 Memory bank — commit `M1.T3`
 - [x] M1.T4 Baselines and evaluation runner — commit `M1.T4` (dev run on synthetic data OK; full GPU run in BLOCKED.md)
-- [ ] M2.T1 Homomorphic split and illumination descriptors
-- [ ] M2.T2 Texture branch
-- [ ] M2.T3 Registration (optional stage)
+- [x] M2.T1 Homomorphic split and illumination descriptors — commit `M2.T1` (figure `results/figures/illum_split.png`, synthetic data until MVTec AD 2 is available)
+- [x] M2.T2 Texture branch — commit `M2.T2`. Time per 1024×1024 image, 32×32 grid, Apple M4 CPU: LBP 84 ms, GLCM 55 ms (vectorised), wavelets 9 ms, total ≈ 144 ms (median of 3)
+- [x] M2.T3 Registration (optional stage) — commit `M2.T3`
 - [ ] M2.T4 Single-branch runs
 - [ ] M3.T1 Synthetic relighting
 - [ ] M3.T2 Pseudo-defects
@@ -72,6 +72,10 @@ Last updated: 2026-12-18 — Current milestone: M2
   normaliser patches when no validation images exist) are scored without their own source image's patches.
 - **Metrics per lighting:** rows `all`, `regular`, `changed` and `tag:<raw tag>`; a subset with no good images
   borrows the good images of the whole split for image-level metrics.
+
+- **GLCM is vectorised** with `np.bincount` over (patch, level_i, level_j) for all pixel pairs whose first
+  pixel lies in the patch (symmetric: both orders counted), instead of calling `graycomatrix` per patch.
+  Contrast/homogeneity/energy/correlation follow `skimage.feature.graycoprops` definitions; tests check them.
 
 ## Issues
 - `anomalib` is not installed locally, so the anomalib AUROC cross-check in `tests/test_metrics.py` is skipped.

@@ -11,3 +11,4 @@ __pycache__/
 .ipynb_checkpoints/
 demo/model_cache/
 .DS_Store
+*.egg-info/
