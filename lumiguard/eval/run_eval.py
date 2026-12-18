@@ -107,23 +107,26 @@ def evaluate(cfg: dict[str, Any], make_method: Callable[[dict[str, Any]], Any], 
         t0 = time.perf_counter()
         method.fit(train, val)
         fit_s = time.perf_counter() - t0
-        items, times = [], []
+        items, times, stage_times = [], [], []
         raw_dir = REPO_ROOT / cfg["paths"]["raw"] / run_name / cat  # git-ignored
         for rec in test_recs:
             it = ds.load(rec)
             t0 = time.perf_counter()
             pred = method.predict(it["image"])
             times.append(1000 * (time.perf_counter() - t0))
+            stage_times.append(pred.get("timings_ms", {}))
             items.append({"label": it["label"], "score": pred["image_score"], "mask": it["mask"],
                           "map": pred["anomaly_map"].astype(np.float32), "lighting": it["lighting"]})
             if cfg["eval"].get("save_maps"):
                 raw_dir.mkdir(parents=True, exist_ok=True)
                 np.save(raw_dir / (Path(rec.path).stem or "img") , pred["anomaly_map"].astype(np.float16))
         ms = float(np.mean(times)) if times else float("nan")
+        stages = {f"t_{k}": float(np.mean([st.get(k, 0.0) for st in stage_times]))
+                  for k in sorted({k for st in stage_times for k in st})}
         mem = float(method.memory_mb()) if hasattr(method, "memory_mb") else float("nan")
         for r in metrics_by_lighting(items):
-            row = {"method": method_name, "category": cat, "k_shot": d["k_shot"], "seed": seed, **r,
-                   "ms_per_image": ms, "memory_mb": mem, "fit_s": fit_s}
+            row = {"method": method_name, "dataset": d["dataset"], "category": cat, "k_shot": d["k_shot"], "seed": seed, **r,
+                   "ms_per_image": ms, "memory_mb": mem, "fit_s": fit_s, **stages}
             rows.append(row)
             if log:
                 append_log(config_label(cfg, method_name),
