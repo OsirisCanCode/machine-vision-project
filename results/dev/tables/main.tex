@@ -1,0 +1,41 @@
+\begin{table}[t]
+\centering
+\caption{Results per method and lighting ($k=4$, mean over categories and seeds).}
+\label{tab:main}
+\begin{tabular}{lcccccc}
+\toprule
+dataset & method & lighting & I-AUROC & P-AUROC & AU-PRO@0.05 & AU-PRO@0.3 \\
+\midrule
+synthetic & dino\_on\_R & all & 0.967 & 0.983 & 0.629 & 0.930 \\
+synthetic & dino\_on\_R & changed & 0.833 & 0.977 & 0.532 & 0.903 \\
+synthetic & dino\_on\_R & regular & 1.000 & 0.989 & 0.787 & 0.964 \\
+synthetic & dino\_only & all & 0.967 & 0.988 & 0.724 & 0.948 \\
+synthetic & dino\_only & changed & 0.833 & 0.983 & 0.650 & 0.923 \\
+synthetic & dino\_only & regular & 1.000 & 0.993 & 0.861 & 0.977 \\
+synthetic & fixed\_fusion & all & 0.967 & 0.989 & 0.744 & 0.953 \\
+synthetic & fixed\_fusion & changed & 0.833 & 0.987 & 0.750 & 0.941 \\
+synthetic & fixed\_fusion & regular & 1.000 & 0.990 & 0.795 & 0.966 \\
+synthetic & fixed\_relit & all & 1.000 & 0.989 & 0.761 & 0.960 \\
+synthetic & fixed\_relit & changed & 1.000 & 0.992 & 0.826 & 0.971 \\
+synthetic & fixed\_relit & regular & 1.000 & 0.990 & 0.794 & 0.966 \\
+synthetic & full\_no\_glcm & all & 1.000 & 0.989 & 0.762 & 0.960 \\
+synthetic & full\_no\_glcm & changed & 1.000 & 0.992 & 0.822 & 0.970 \\
+synthetic & full\_no\_glcm & regular & 1.000 & 0.990 & 0.796 & 0.966 \\
+synthetic & full\_no\_wavelet & all & 1.000 & 0.993 & 0.819 & 0.970 \\
+synthetic & full\_no\_wavelet & changed & 1.000 & 0.993 & 0.838 & 0.973 \\
+synthetic & full\_no\_wavelet & regular & 1.000 & 0.996 & 0.927 & 0.988 \\
+synthetic & lumiguard\_full & all & 1.000 & 0.990 & 0.764 & 0.961 \\
+synthetic & lumiguard\_full & changed & 1.000 & 0.992 & 0.825 & 0.971 \\
+synthetic & lumiguard\_full & regular & 1.000 & 0.990 & 0.797 & 0.966 \\
+synthetic & patchcore & all & 0.967 & 0.995 & 0.860 & 0.975 \\
+synthetic & patchcore & changed & 0.833 & 0.990 & 0.802 & 0.951 \\
+synthetic & patchcore & regular & 1.000 & 0.997 & 0.950 & 0.992 \\
+synthetic & rule\_gate & all & 1.000 & 0.989 & 0.751 & 0.957 \\
+synthetic & rule\_gate & changed & 1.000 & 0.991 & 0.809 & 0.967 \\
+synthetic & rule\_gate & regular & 1.000 & 0.990 & 0.788 & 0.965 \\
+synthetic & texture\_only & all & 0.967 & 0.987 & 0.736 & 0.946 \\
+synthetic & texture\_only & changed & 0.833 & 0.983 & 0.738 & 0.923 \\
+synthetic & texture\_only & regular & 1.000 & 0.989 & 0.787 & 0.965 \\
+\bottomrule
+\end{tabular}
+\end{table}
