@@ -14,8 +14,8 @@ Last updated: 2026-12-18 — Current milestone: M3
 - [x] M2.T2 Texture branch — commit `M2.T2`. Time per 1024×1024 image, 32×32 grid, Apple M4 CPU: LBP 84 ms, GLCM 55 ms (vectorised), wavelets 9 ms, total ≈ 144 ms (median of 3)
 - [x] M2.T3 Registration (optional stage) — commit `M2.T3`
 - [x] M2.T4 Single-branch runs — commit `M2.T4` (`--dev` runs on synthetic data done; GPU runs in BLOCKED.md)
-- [ ] M3.T1 Synthetic relighting
-- [ ] M3.T2 Pseudo-defects
+- [x] M3.T1 Synthetic relighting — commit `M3.T1` (`results/figures/relight_grid.png`, synthetic image until real data exists)
+- [x] M3.T2 Pseudo-defects — commit `M3.T2`
 - [ ] M3.T3 Gate model and training
 - [ ] M3.T4 Full pipeline
 - [ ] M4.T1 Post-processing and measurement
@@ -76,6 +76,10 @@ Last updated: 2026-12-18 — Current milestone: M3
 - **GLCM is vectorised** with `np.bincount` over (patch, level_i, level_j) for all pixel pairs whose first
   pixel lies in the patch (symmetric: both orders counted), instead of calling `graycomatrix` per patch.
   Contrast/homogeneity/energy/correlation follow `skimage.feature.graycoprops` definitions; tests check them.
+
+- **Relighting recombination:** since `I = L·R` and `L' = L·F`, the relit image is `I·F` (plus the per-channel
+  colour scale); gamma on L enters as the factor `L^(γ−1)`. Pseudo-defects are painted on the image and then
+  relit, which is equivalent to painting them on R (relighting multiplies by a smooth field).
 
 ## Issues
 - `anomalib` is not installed locally, so the anomalib AUROC cross-check in `tests/test_metrics.py` is skipped.
