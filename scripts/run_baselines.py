@@ -8,7 +8,8 @@ PatchCore is a minimal re-implementation (wide_resnet50_2 layers 2+3, 3x3 averag
 coreset 0.1, 1-NN), used because ``anomalib`` is optional (plan Section 9). EfficientAD needs
 ``anomalib``; it is skipped with a message when anomalib cannot be imported.
 
-Writes ``results/baselines.csv`` (``results/dev/baselines.csv`` with ``--dev``) with columns
+Writes ``results/baselines.csv`` for MVTec AD 2 (``baselines_<dataset>.csv`` for other datasets;
+``results/dev/`` with ``--dev``) with columns
 ``method, category, lighting, k_shot, image_auroc, pixel_auroc, au_pro_005, au_pro_03, f1_max, ms_per_image``
 (plus seed, counts and memory).
 """
@@ -124,7 +125,8 @@ def main() -> None:
         print("[baselines] no results (no data?)")
         return
     df = pd.concat(frames, ignore_index=True)
-    out = results_dir(base) / "baselines.csv"
+    ds_name = base["data"]["dataset"]
+    out = results_dir(base) / ("baselines.csv" if ds_name in ("mvtec_ad2", "synthetic") else f"baselines_{ds_name}.csv")
     out.parent.mkdir(parents=True, exist_ok=True)
     cols = BASELINE_COLS + [c for c in df.columns if c not in BASELINE_COLS]
     df[cols].to_csv(out, index=False)

@@ -84,7 +84,7 @@ Each item: **What** · **Why** · **Exact steps** · **Command to run afterwards
 **Exact steps:**
 1. After downloading the datasets (item above), in Colab for each of `configs/datasets/{m2ad,mvtec_ad,visa,own}.yaml`:
 2. `!python -m lumiguard.eval.run_eval --data-config configs/datasets/visa.yaml --config configs/ablation/07_full.yaml` and the same with `01_dino_only.yaml`; `!python scripts/run_baselines.py --data-config configs/datasets/visa.yaml --methods patchcore`.
-3. Copy `results/runs/*.csv` and `results/baselines.csv` back and commit (note: `run_baselines.py` overwrites `baselines.csv`; rename it per dataset first, e.g. `baselines_visa.csv` is NOT merged — keep one combined file or re-run all datasets in one call).
+3. Copy `results/runs/*.csv` and `results/baselines_<dataset>.csv` back and commit (each dataset writes its own baselines file; `make_tables.py` merges all of them).
 
 **Command to run afterwards:** `python scripts/make_tables.py` → `results/main_table.csv`
 

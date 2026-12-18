@@ -3,7 +3,7 @@
     python scripts/make_tables.py            # main_table.csv (merge) + LaTeX tables for whatever CSVs exist
     python scripts/make_tables.py --dev      # same, from results/dev/
 
-* ``results/main_table.csv``: merge of ``baselines.csv``, ``ablation_runs.csv`` and ``runs/*.csv``
+* ``results/main_table.csv``: merge of ``baselines*.csv``, ``ablation_runs.csv`` and ``runs/*.csv``
   (one row per method, dataset, category, lighting, k_shot, seed; duplicates keep the newest file).
 * ``results/tables/main.tex``: AU-PRO / image AUROC per method and lighting (mean over categories and seeds).
 * ``results/tables/ablation.tex``: regular vs changed AU-PRO@0.3 and the drop, from ``ablation.csv``.
@@ -26,7 +26,9 @@ KEYS = ["method", "dataset", "category", "lighting", "k_shot", "seed"]
 
 def merge_results(root: Path) -> pd.DataFrame | None:
     """Merge every result CSV under ``root`` into one table (see module docstring). None if there is none."""
-    files = [root / "baselines.csv", root / "ablation_runs.csv", *sorted((root / "runs").glob("*.csv"))]
+    files = [*sorted(root.glob("baselines*.csv")), root / "ablation_runs.csv", *sorted((root / "runs").glob("*.csv"))]
+    if not (root / "baselines.csv").exists():
+        print(f"[tables] {root / 'baselines.csv'} missing: skipped")
     frames = []
     for f in files:
         if not f.exists():
