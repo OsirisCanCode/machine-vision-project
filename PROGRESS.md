@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-18 — Current milestone: M4
+Last updated: 2026-12-18 — Current milestone: M5
 
 ## Milestones
 - [x] M0.T1 Repo skeleton and CLAUDE.md — commit (see git log `M0.T1`)
@@ -19,9 +19,9 @@ Last updated: 2026-12-18 — Current milestone: M4
 - [x] M3.T3 Gate model and training — commit `M3.T3` (tiny-task test: loss decreases, learned beats fixed; heatmaps `results/figures/gate_*.png`)
 - [x] M3.T4 Full pipeline — commit `M3.T4` (end-to-end test image AUROC > 0.8 on 4+4 synthetic images; `--dev` run of `07_full` done)
 - [x] M4.T1 Post-processing and measurement — commit `M4.T1` (`results/figures/overlay_example.png`)
-- [ ] M4.T2 Ablation runner
-- [ ] M4.T3 Benchmark export and extra datasets
-- [ ] M4.T4 Timing and memory
+- [x] M4.T2 Ablation runner — commit `M4.T2` (`--dev` produces `results/dev/ablation.csv` and `results/dev/tables/ablation.md`; full runs in BLOCKED.md)
+- [x] M4.T3 Benchmark export and extra datasets — commit `M4.T3` (exporter SKELETON: official format not available, see BLOCKED.md; merge script `scripts/make_tables.py` works on existing CSVs; dataset configs in `configs/datasets/`)
+- [x] M4.T4 Timing and memory — commit `M4.T4` (`results/dev/timing.csv`, CPU/synthetic; GPU timing in BLOCKED.md)
 - [ ] M5.T1 Gradio demo
 - [ ] M5.T2 Figures and tables
 - [ ] M5.T3 Final review and README

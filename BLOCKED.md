@@ -55,3 +55,63 @@ Each item: **What** · **Why** · **Exact steps** · **Command to run afterwards
 4. Copy `results/runs/*.csv` and the new `results/LOG.md` lines back into the repo and commit.
 
 **Command to run afterwards:** `python scripts/make_tables.py`
+
+## GPU run: full pipeline and ablation (M3.T4, M4.T2)
+**Why:** The claim (higher AU-PRO on changed lighting without loss on regular lighting) can only be tested on MVTec AD 2 with DINOv2-base on a GPU.
+
+**Exact steps:**
+1. In Colab (cells 1–7 done), first check the branch scales: `!python -m lumiguard.eval.run_eval --data-config configs/mvtec_ad2.yaml --config configs/ablation/07_full.yaml --k 4` (look at the AU-PRO lines it prints).
+2. Full ablation (9 configs × k 1/4/16 × seeds 0/1/2): `!python scripts/run_ablation.py --data-config configs/mvtec_ad2.yaml`. Expect several GPU-hours for 8 categories; start with `--only 01 07` and 2 categories to get a first comparison.
+3. Copy `results/ablation_runs.csv`, `results/ablation.csv`, `results/tables/ablation.md` and the new `results/LOG.md` lines back into the repo and commit.
+4. If one branch's z-scores dwarf the other's (see PROGRESS.md → Issues), repeat with `fusion: {compress: log}` added to a copy of the ablation configs and record which variant is used.
+
+**Command to run afterwards:** `python scripts/make_tables.py && python scripts/make_figures.py --bars --kshot`
+
+## MVTec AD 2 server submission (M4.T3)
+**Why:** Private test ground truth (`test_private`, `test_private_mixed`) is only available through the official evaluation server.
+
+**Exact steps:**
+1. Copy the official MVTec AD 2 evaluation utilities / submission instructions into `data/mvtec_ad2/tools/`.
+2. Ask Claude Code to adapt `save_prediction()` in `scripts/export_mvtec_ad2.py` to that format and set `FORMAT_VERIFIED = True` (the current output format is a placeholder).
+3. In Colab: `!python scripts/export_mvtec_ad2.py --data-config configs/mvtec_ad2.yaml --config configs/ablation/07_full.yaml` (repeat with `01_dino_only.yaml` and PatchCore for the comparison).
+4. Upload the export to the MVTec AD 2 evaluation server and paste the returned scores into `results/server_scores.csv` (columns: method, category, split, metric, value).
+
+**Command to run afterwards:** `python scripts/make_tables.py` (writes `results/tables/server.tex`).
+
+## GPU run: extra datasets (M4.T3)
+**Why:** M2AD-Invariant, MVTec AD, VisA and the own dataset show robustness and 'no loss under normal lighting'.
+
+**Exact steps:**
+1. After downloading the datasets (item above), in Colab for each of `configs/datasets/{m2ad,mvtec_ad,visa,own}.yaml`:
+2. `!python -m lumiguard.eval.run_eval --data-config configs/datasets/visa.yaml --config configs/ablation/07_full.yaml` and the same with `01_dino_only.yaml`; `!python scripts/run_baselines.py --data-config configs/datasets/visa.yaml --methods patchcore`.
+3. Copy `results/runs/*.csv` and `results/baselines.csv` back and commit (note: `run_baselines.py` overwrites `baselines.csv`; rename it per dataset first, e.g. `baselines_visa.csv` is NOT merged — keep one combined file or re-run all datasets in one call).
+
+**Command to run afterwards:** `python scripts/make_tables.py` → `results/main_table.csv`
+
+## GPU run: timing and memory (M4.T4)
+**Why:** Timing in `results/dev/timing.csv` is from a CPU dev run on 128 px synthetic images; the report needs GPU numbers at 448 px.
+
+**Exact steps:**
+1. In Colab: `!python scripts/run_ablation.py --data-config configs/mvtec_ad2.yaml --timing`
+2. Copy `results/timing.csv` back and commit.
+
+**Command to run afterwards:** —
+
+## Take the own phone dataset
+**Why:** Real-world check and demo material.
+
+**Exact steps:**
+1. 1–3 products × 4–5 lighting setups (desk lamp left/right, ceiling light, window light, phone torch), ~20–30 good images each plus defect images.
+2. Store as `data/own/<product>/good/<lighting>/*.jpg`, `data/own/<product>/defect/<lighting>/*.jpg`, optional masks `data/own/<product>/masks/<stem>.png` (white = defect).
+3. Keep the camera position fixed per product (or enable `preprocess.register: true`).
+
+**Command to run afterwards:** `python -m lumiguard.eval.run_eval --data-config configs/datasets/own.yaml --config configs/ablation/07_full.yaml --dev`
+
+## Patent prior-art search and IPR disclosure
+**Why:** Not a coding task (plan Section 7).
+
+**Exact steps:**
+1. Prior-art search on Google Patents and the Indian Patent Office (keywords: illumination-invariant anomaly detection, homomorphic filtering, gated fusion, memory bank, few-shot inspection).
+2. Prepare the invention disclosure for VIT's IPR cell.
+
+**Command to run afterwards:** —
