@@ -159,6 +159,16 @@ not evidence for or against the project's claim.
    format unverified; M2AD layout assumed; z-score scale imbalance between branches (Issues).
 
 ## Issues
+- **First real-data check (2026-12-18, sheet_metal, CPU, dev settings: dinov2-small, short side 256, k = 4,
+  all 114 test_public images; CSVs in `results/dev/runs/*_sheet_metal_real_dev.csv`). Not final results.**
+  AU-PRO@0.3 all / changed: DINO-only 0.441 / 0.438, full LumiGuard 0.468 / 0.467, texture-only 0.299 / 0.286.
+  Image AUROC: DINO-only 0.765, LumiGuard 0.508, texture-only 0.465. zA and zB are on similar scales (median
+  max|zB|/max|zA| = 1.8), so `fusion.compress: log` is not needed. But the texture branch's maximum is as high on
+  good images (≈ 4.0–5.7) as on defective ones (≈ 3.9–6.2): with image score = max of the fused map, texture noise
+  sets the image score and image-level detection drops to chance. The learned gate stays near w ≈ 0.56 (val BCE
+  1.76 vs fixed 1.84). **To decide before the full GPU ablation:** how to compute the image score (e.g. from zA,
+  or a top-k mean instead of the max), or whether the texture branch needs a larger patch / higher resolution on
+  sheet_metal. The GPU baselines and the quick ablation (`--only 01 07`) do not depend on this decision.
 - **Large dark defects leak into L.** The Gaussian low-pass (σ = W/16) cannot tell a defect larger than its scale
   from a shadow, so part of such a defect goes into L and R shows a halo (see `results/figures/fig1_pipeline.png`).
   Branch A still sees it on the raw image; smaller `sigma_frac` trades this against lighting removal.
