@@ -16,7 +16,7 @@ Last updated: 2026-12-18 — Current milestone: M3
 - [x] M2.T4 Single-branch runs — commit `M2.T4` (`--dev` runs on synthetic data done; GPU runs in BLOCKED.md)
 - [x] M3.T1 Synthetic relighting — commit `M3.T1` (`results/figures/relight_grid.png`, synthetic image until real data exists)
 - [x] M3.T2 Pseudo-defects — commit `M3.T2`
-- [ ] M3.T3 Gate model and training
+- [x] M3.T3 Gate model and training — commit `M3.T3` (tiny-task test: loss decreases, learned beats fixed; heatmaps `results/figures/gate_*.png`)
 - [ ] M3.T4 Full pipeline
 - [ ] M4.T1 Post-processing and measurement
 - [ ] M4.T2 Ablation runner
@@ -81,5 +81,15 @@ Last updated: 2026-12-18 — Current milestone: M3
   colour scale); gamma on L enters as the factor `L^(γ−1)`. Pseudo-defects are painted on the image and then
   relit, which is equivalent to painting them on R (relighting multiplies by a smooth field).
 
+- **Gate input** = 7 patch-illumination features + local shift of mean log L (z vs. the same patch position in
+  the normal images) + 22 global illumination-shift z-scores = 30 dims. The `rule` fusion uses the local shift.
+  The gate standardises its inputs with stats of its training data (stored as buffers).
+- **BCE class balance:** `pos_weight = n_neg / n_pos` of the training split; train/val split of gate data is by
+  synthetic image, not by patch.
+
 ## Issues
+- **Gate on synthetic dev data (observation, not a result):** on `configs/dev.yaml` the learned gate stays near
+  w ≈ 0.5 (val BCE 0.371 vs fixed 0.367), because both branches already separate the easy synthetic defects. The
+  gate can learn a lighting-dependent weighting (see `tests/test_gate.py`); whether it helps must be measured on
+  MVTec AD 2. If it does not, the plan's fallback applies (rule fusion as default, learned gate still reported).
 - `anomalib` is not installed locally, so the anomalib AUROC cross-check in `tests/test_metrics.py` is skipped.

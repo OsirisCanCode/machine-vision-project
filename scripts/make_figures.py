@@ -2,6 +2,7 @@
 
     python scripts/make_figures.py --illum      # I / L / R for one normal image per lighting condition
     python scripts/make_figures.py --relight    # 1 original + 12 relit copies
+    python scripts/make_figures.py --gate       # gate heatmaps from full LumiGuard's gate training
     python scripts/make_figures.py --pipeline   # (1) intermediates I, L, R, zA, zB, gate, final map
     python scripts/make_figures.py --qualitative  # (2) rows = lighting, cols = input, PatchCore, DINO-only, LumiGuard, GT
     python scripts/make_figures.py --bars       # (3) AU-PRO regular vs changed per method (from CSVs)
@@ -114,6 +115,18 @@ def _test_examples(ds: Any, cfg: dict[str, Any], cat: str) -> list[tuple[str, di
     return [(k, ds.load(seen[k])) for k in keys]
 
 
+def fig_gate(cfg: dict[str, Any], out_dir: Path) -> None:
+    """Gate heatmaps (``gate_*.png``) for relit normals and pseudo-defects from full LumiGuard's gate training."""
+    from lumiguard.pipeline import LumiGuard
+
+    ds, cfg, cat = dataset_or_synthetic(cfg)
+    cfg = deep_merge(cfg, _method_keys("configs/ablation/07_full.yaml"))
+    train, val = ds.train_val(cat, cfg["data"]["k_shot"], cfg["data"]["n_val_normals"], cfg["seed"])
+    m = LumiGuard(cfg).fit([ds.load(r)["image"] for r in train], [ds.load(r)["image"] for r in val], figure_dir=out_dir)
+    print(f"[figures] wrote {out_dir}/gate_*.png (gate val BCE {m.gate_info['val_bce']:.4f} vs fixed "
+          f"{m.gate_info['val_bce_fixed']:.4f})")
+
+
 def fig_pipeline(cfg: dict[str, Any], out_dir: Path) -> Path:
     """(1) Pipeline intermediates for one defect example: I, L, R, zA, zB, gate, final map."""
     ds, cfg, cat = dataset_or_synthetic(cfg)
@@ -223,12 +236,12 @@ def fig_kshot(cfg: dict[str, Any], out_dir: Path) -> Path | None:
 
 def main() -> None:
     ap = add_config_args(argparse.ArgumentParser(description="report figures"))
-    for flag in ["illum", "relight", "pipeline", "qualitative", "bars", "kshot", "all"]:
+    for flag in ["illum", "relight", "gate", "pipeline", "qualitative", "bars", "kshot", "all"]:
         ap.add_argument(f"--{flag}", action="store_true")
     args = ap.parse_args()
     cfg = config_from_args(args)
     out_dir = results_dir(cfg) / "figures"
-    jobs = {"illum": fig_illum, "relight": fig_relight, "pipeline": fig_pipeline, "qualitative": fig_qualitative,
+    jobs = {"illum": fig_illum, "relight": fig_relight, "gate": fig_gate, "pipeline": fig_pipeline, "qualitative": fig_qualitative,
             "bars": fig_bars, "kshot": fig_kshot}
     chosen = [k for k in jobs if getattr(args, k) or args.all]
     if not chosen:
