@@ -18,7 +18,17 @@ Team: Ronit Mexson (24BAI0036), Mit Kumar Raju Panchal (24BAI0279).
 > GPU runs are human steps listed in [`BLOCKED.md`](BLOCKED.md). Every number under `results/dev/` comes from the
 > synthetic smoke-test dataset and says nothing about the project's claim. See [`PROGRESS.md`](PROGRESS.md).
 
-## Setup
+## Where it runs: Google Colab only
+
+All experiments (evaluation, baselines, ablation, export, figures, demo) run **only in Google Colab** on a GPU,
+through [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Outside Colab those scripts stop with a
+message (`lumiguard/runtime.py`). Only `pytest`, `python -m lumiguard.data.mvtec_ad2 --list` and
+`scripts/make_tables.py` run anywhere. `LUMIGUARD_ALLOW_LOCAL=1` overrides the check for debugging the code itself.
+
+In Colab: File → Open notebook → GitHub → `OsirisCanCode/machine-vision-project` → `notebooks/colab_runner.ipynb`,
+Runtime → GPU, then run the cells top to bottom (cell 3b downloads MVTec AD 2 into your Drive).
+
+## Setup (local, for development and tests only)
 
 Python 3.11.
 
@@ -76,6 +86,8 @@ image AUROC, pixel AUROC, AU-PRO up to FPR 0.05 and 0.3, F1-max, for `all`, `reg
 
 ### Dev-mode check (no data, CPU) — verified commands and measured times (Apple M4 CPU)
 
+In Colab these run as they are. On a laptop they need `LUMIGUARD_ALLOW_LOCAL=1` in front (debugging only).
+
 ```bash
 python scripts/run_baselines.py --data-config configs/dev.yaml --dev                                   # ~13 s
 python -m lumiguard.eval.run_eval --data-config configs/dev.yaml --config configs/ablation/07_full.yaml --dev   # ~11 s
@@ -91,9 +103,11 @@ GPU run times for the full MVTec AD 2 runs have not been measured yet (`--timing
 
 ## Demo
 
+In Colab (cell 8c):
+
 ```bash
 python demo/app.py --selftest   # fit + predict on synthetic images, no browser (~15 s)
-python demo/app.py              # web UI at http://127.0.0.1:7860
+python demo/app.py --share      # web UI; open the public link Colab prints
 ```
 
 Tab **Teach**: upload 2–16 normal images. Tab **Inspect**: webcam or upload → original, L, R, anomaly heatmap

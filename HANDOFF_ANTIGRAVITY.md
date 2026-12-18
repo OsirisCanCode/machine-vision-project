@@ -25,7 +25,10 @@ Rules that always apply:
 - --dev outputs go to results/dev/ and are synthetic smoke tests, not results.
 - Record every deviation from the plan in PROGRESS.md under "Decisions"; commit after each task with a clear
   message; do not push unless I ask.
-- The Mac has very little free disk (~19 GB). Never download datasets locally except sheet_metal.
+- Experiments run ONLY in Google Colab (notebooks/colab_runner.ipynb); scripts exit locally by design
+  (lumiguard/runtime.py). Locally you may edit code, run pytest and light helpers. Use LUMIGUARD_ALLOW_LOCAL=1
+  only to debug a crash, never to produce results.
+- The Mac has very little free disk. Never download datasets locally.
 
 Tasks:
 1. Check data/mvtec_ad2/sheet_metal. A streamed download (curl | tar) may have been interrupted. It is
@@ -61,7 +64,7 @@ Then report: counts per split and lighting tag, image sizes per category, whethe
 and what you changed.
 ```
 
-## Prompt 3 — first real local run (CPU, small)
+## Prompt 3 — first real check (DONE 2026-12-18, see PROGRESS.md → Issues; next step is the image-score decision)
 
 ```
 Run the full LumiGuard and the DINO-only baseline on the real sheet_metal data in dev mode (CPU, small images):

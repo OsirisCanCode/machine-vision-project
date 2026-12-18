@@ -158,6 +158,11 @@ not evidence for or against the project's claim.
 9. **Known limitations (not fixed, documented):** EfficientAD not integrated (needs anomalib); MVTec AD 2 export
    format unverified; M2AD layout assumed; z-score scale imbalance between branches (Issues).
 
+- **Colab only (user decision, 2026-12-18).** All experiments run only in Google Colab: run_eval, baselines,
+  ablation, export, figures and the demo call `lumiguard.runtime.require_colab()` and exit elsewhere
+  (`LUMIGUARD_ALLOW_LOCAL=1` overrides, for debugging). This replaces the plan's "demo runs on a laptop CPU": the
+  demo runs in Colab with `--share`. `pytest`, the dataset `--list` and `make_tables.py` still run anywhere.
+
 ## Issues
 - **First real-data check (2026-12-18, sheet_metal, CPU, dev settings: dinov2-small, short side 256, k = 4,
   all 114 test_public images; CSVs in `results/dev/runs/*_sheet_metal_real_dev.csv`). Not final results.**

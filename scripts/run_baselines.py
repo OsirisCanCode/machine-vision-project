@@ -95,6 +95,9 @@ def efficientad_factory(cfg: dict[str, Any]) -> Any:
 
 def main() -> None:
     """CLI entry point: run the chosen baselines for every k and seed."""
+    from lumiguard.runtime import require_colab
+
+    require_colab("run_baselines")
     ap = add_config_args(argparse.ArgumentParser(description="PatchCore / DINO-only / EfficientAD baselines"))
     ap.add_argument("--k", type=int, nargs="+", default=None, help="k-shot values (default: data.k_shot)")
     ap.add_argument("--seeds", type=int, nargs="+", default=None, help="seeds (default: cfg seed)")

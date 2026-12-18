@@ -154,6 +154,9 @@ def lumiguard_factory(cfg: dict[str, Any]) -> Any:
 
 def main() -> None:
     """CLI entry point (see module docstring)."""
+    from lumiguard.runtime import require_colab
+
+    require_colab("run_eval")
     ap = add_config_args(argparse.ArgumentParser(description=__doc__.splitlines()[0]))
     ap.add_argument("--k", type=int, default=None, help="override data.k_shot")
     ap.add_argument("--seed", type=int, default=None, help="override seed")

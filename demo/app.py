@@ -192,6 +192,9 @@ def selftest() -> int:
 
 def main() -> None:
     """CLI entry point: self-test or launch the web UI."""
+    from lumiguard.runtime import require_colab
+
+    require_colab("demo")
     ap = argparse.ArgumentParser(description="LumiGuard demo")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--share", action="store_true", help="create a public Gradio link")
