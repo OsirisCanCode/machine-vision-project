@@ -23,7 +23,7 @@ Last updated: 2026-12-18 — Current milestone: M5
 - [x] M4.T3 Benchmark export and extra datasets — commit `M4.T3` (exporter SKELETON: official format not available, see BLOCKED.md; merge script `scripts/make_tables.py` works on existing CSVs; dataset configs in `configs/datasets/`)
 - [x] M4.T4 Timing and memory — commit `M4.T4` (`results/dev/timing.csv`, CPU/synthetic; GPU timing in BLOCKED.md)
 - [x] M5.T1 Gradio demo — commit `M5.T1` (`python demo/app.py --selftest` OK; LumiGuard ≈ 124 ms per 448 px image on Apple M4 CPU with dinov2-small, synthetic images)
-- [ ] M5.T2 Figures and tables
+- [x] M5.T2 Figures and tables — commit `M5.T2` (image figures from synthetic data until MVTec AD 2 exists; CSV figures/tables skip missing CSVs with a message; dev versions in `results/dev/`)
 - [ ] M5.T3 Final review and README
 - [ ] M6.T1 Video tracking (extension)
 
@@ -102,6 +102,9 @@ Last updated: 2026-12-18 — Current milestone: M5
   thresholds come from leave-one-image-out scores. The threshold slider multiplies the fitted thresholds.
 
 ## Issues
+- **Large dark defects leak into L.** The Gaussian low-pass (σ = W/16) cannot tell a defect larger than its scale
+  from a shadow, so part of such a defect goes into L and R shows a halo (see `results/figures/fig1_pipeline.png`).
+  Branch A still sees it on the raw image; smaller `sigma_frac` trades this against lighting removal.
 - **z-score scale imbalance (synthetic dev data):** texture z-scores on the synthetic defects reach ~10³ while DINO
   z-scores stay < 10, so the fused score follows zB whatever w is (full LumiGuard ≈ texture-only on
   `synthetic_a`). The plan's plain z-score fusion stays the default; `fusion.compress: log` (sign·log1p|z|, rank

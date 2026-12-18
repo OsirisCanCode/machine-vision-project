@@ -227,7 +227,7 @@ def fig_bars(cfg: dict[str, Any], out_dir: Path) -> Path | None:
     ax.set_ylabel("AU-PRO (FPR ≤ 0.3)")
     ax.set_ylim(0, 1)
     ax.set_title(f"Regular vs changed lighting (k = {k})", fontsize=9)
-    ax.legend(fontsize=8, frameon=False)
+    ax.legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0))
     ax.spines[["top", "right"]].set_visible(False)
     return _save(fig, out_dir, "fig3_regular_vs_changed.png")
 
@@ -247,7 +247,7 @@ def fig_kshot(cfg: dict[str, Any], out_dir: Path) -> Path | None:
     ax.set_xscale("log", base=2)
     ax.set_xlabel("k normal images")
     ax.set_ylabel("AU-PRO (FPR ≤ 0.3)")
-    ax.legend(fontsize=6, frameon=False)
+    ax.legend(fontsize=6, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0))
     ax.spines[["top", "right"]].set_visible(False)
     return _save(fig, out_dir, "fig4_kshot.png")
 
