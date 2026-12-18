@@ -24,7 +24,7 @@ Last updated: 2026-12-18 — Current milestone: M5
 - [x] M4.T4 Timing and memory — commit `M4.T4` (`results/dev/timing.csv`, CPU/synthetic; GPU timing in BLOCKED.md)
 - [x] M5.T1 Gradio demo — commit `M5.T1` (`python demo/app.py --selftest` OK; LumiGuard ≈ 124 ms per 448 px image on Apple M4 CPU with dinov2-small, synthetic images)
 - [x] M5.T2 Figures and tables — commit `M5.T2` (image figures from synthetic data until MVTec AD 2 exists; CSV figures/tables skip missing CSVs with a message; dev versions in `results/dev/`)
-- [ ] M5.T3 Final review and README
+- [x] M5.T3 Final review and README — commit `M5.T3` (review findings below; README commands verified in `--dev` mode)
 - [ ] M6.T1 Video tracking (extension)
 
 ## Results so far
@@ -100,6 +100,29 @@ Last updated: 2026-12-18 — Current milestone: M5
 
 - **Demo validation split:** with ≥ 4 uploaded normals a quarter is held out for thresholds; with 2–3 images
   thresholds come from leave-one-image-out scores. The threshold slider multiplies the fitted thresholds.
+
+## Review (M5.T3, strict examiner) — found and fixed
+1. **Bug — score-map file names collided:** MVTec AD 2 has `good/000_regular.png` and `bad/000_regular.png`;
+   `run_eval` saved both maps as `000_regular.npy`. Now prefixed `good_` / `bad_`. *(fixed, pytest green)*
+2. **Bug — defects detected over the whole image (found in M4.T1):** per-image R stretching and
+   regular-light-only thresholds; see Decisions. *(fixed)*
+3. **Dead code:** unused `inherit:` support in `load_config`; `PYTHONHASHSEED` set at run time (no effect on the
+   running process); a pointless config copy in `_fit_gate`. *(removed)*
+4. **Misleading timing:** `texture_ms` included the illumination features; now `split_ms`, `illum_ms`,
+   `texture_ms`, `dino_ms`, `knn_gate_ms`, `post_ms` separately. *(fixed)*
+5. **Missing tests:** `report.py` (LOG/BLOCKED writers), `results_dir`, demo helpers, CSV figures. *(added)*
+6. **Docstrings:** every public function has type hints and a docstring (checked with an AST scan; only nested
+   helpers and `main()` entry points lacked them → added for the entry points).
+7. **Leakage check (no issue found):** test images are only passed to `predict`; memory banks, texture
+   standardiser/PCA, illumination references and R ranges are fitted on the k training normals; normalisers and
+   thresholds on validation normals (+ relit copies); the gate on relit training normals + pseudo-defects; the
+   `max_test_images` subsample is seeded and only selects which test images are scored.
+8. **Randomness check (no issue found):** all randomness flows from `cfg["seed"]` (`seed_everything`, numpy
+   Generators passed down, `torch.manual_seed` in gate training, seeded coreset/subsampling/relighting). The
+   VisA/folder train/test splits use a fixed seed 0 on purpose, so the test set does not change with the
+   experiment seed.
+9. **Known limitations (not fixed, documented):** EfficientAD not integrated (needs anomalib); MVTec AD 2 export
+   format unverified; M2AD layout assumed; z-score scale imbalance between branches (Issues).
 
 ## Issues
 - **Large dark defects leak into L.** The Gaussian low-pass (σ = W/16) cannot tell a defect larger than its scale

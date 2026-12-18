@@ -253,6 +253,7 @@ def fig_kshot(cfg: dict[str, Any], out_dir: Path) -> Path | None:
 
 
 def main() -> None:
+    """CLI entry point: make the figures named by the flags."""
     ap = add_config_args(argparse.ArgumentParser(description="report figures"))
     for flag in ["illum", "relight", "gate", "overlay", "pipeline", "qualitative", "bars", "kshot", "all"]:
         ap.add_argument(f"--{flag}", action="store_true")

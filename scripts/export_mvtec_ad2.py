@@ -59,6 +59,7 @@ def export(predictions: list[dict[str, Any]], out_dir: Path) -> Path:
 
 
 def main() -> None:
+    """CLI entry point: fit per category and export both private test splits."""
     ap = add_config_args(argparse.ArgumentParser(description="MVTec AD 2 server export (skeleton)"))
     ap.add_argument("--out", default="results/export/mvtec_ad2")
     args = ap.parse_args()

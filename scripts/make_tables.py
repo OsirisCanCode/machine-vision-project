@@ -99,6 +99,7 @@ def ablation_tex(summary: pd.DataFrame) -> str:
 
 
 def main() -> None:
+    """CLI entry point: merge CSVs and write LaTeX tables."""
     ap = add_config_args(argparse.ArgumentParser(description="tables from result CSVs"))
     args = ap.parse_args()
     root = results_dir(load_config(None, dev=args.dev))

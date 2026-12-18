@@ -48,11 +48,11 @@ def load_config(
     then the ``dev`` block, then ``overrides``.
 
     Args:
-        path: optional override YAML (e.g. ``configs/mvtec_ad2.yaml`` or an ablation config).
-            An override file may itself name a parent with ``inherit: <path>``.
+        path: optional override YAML (e.g. an ablation config).
         dev: if True, the ``dev:`` block of the merged config is applied on top.
         overrides: optional dict merged last (used by tests and scripts).
         base_path: the base config file.
+        data_path: optional dataset YAML (e.g. ``configs/mvtec_ad2.yaml``) merged before ``path``.
     Returns:
         The merged config dict. ``cfg["dev_mode"]`` records whether dev mode was applied and
         ``cfg["config_path"]`` the override path.
@@ -61,14 +61,7 @@ def load_config(
     if data_path is not None:
         cfg = deep_merge(cfg, _read_yaml(data_path))
     if path is not None:
-        over = _read_yaml(path)
-        parent = over.pop("inherit", None)
-        if parent is not None:
-            parent_path = Path(parent)
-            if not parent_path.is_absolute():
-                parent_path = REPO_ROOT / parent_path
-            cfg = deep_merge(cfg, _read_yaml(parent_path))
-        cfg = deep_merge(cfg, over)
+        cfg = deep_merge(cfg, _read_yaml(path))
     if dev:
         cfg = deep_merge(cfg, cfg.get("dev", {}))
     if overrides:

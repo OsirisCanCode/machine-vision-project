@@ -94,11 +94,13 @@ class LumiGuard:
                  "pillum": patch_illumination(L, img, self.grid,
                                               self.cfg["preprocess"]["illumination"].get("patch_features", "cos_sin") == "cos_sin"),
                  "desc": illumination_descriptor(L, img)}
+            t2 = time.perf_counter()
             if self.use_B:
                 e["featB"] = self.texture.extract(R, self.grid)
-            t2 = time.perf_counter()
+            t3 = time.perf_counter()
             t["split_ms"] = t.get("split_ms", 0) + 1000 * (t1 - t0)
-            t["texture_ms"] = t.get("texture_ms", 0) + 1000 * (t2 - t1)
+            t["illum_ms"] = t.get("illum_ms", 0) + 1000 * (t2 - t1)
+            t["texture_ms"] = t.get("texture_ms", 0) + 1000 * (t3 - t2)
             out.append(e)
         if self.use_A:
             t0 = time.perf_counter()
@@ -238,13 +240,12 @@ class LumiGuard:
         g = cfg["gate"]
         k = len(originals)
         imgs, masks, src = [], [], []
-        relight_cfg = {**cfg, "relight": {**cfg["relight"]}}
         for i, img in enumerate(originals):
             for j in range(g["n_pseudo_per_image"]):
-                normal = make_relit_set([img], 1, seed=int(rng.integers(1 << 30)), cfg=relight_cfg)[0]
+                normal = make_relit_set([img], 1, seed=int(rng.integers(1 << 30)), cfg=cfg)[0]
                 other = originals[(i + 1) % k] if k > 1 else None
                 defect, mask, _ = apply_random(img, rng, g["pseudo_types"], other)
-                defect = make_relit_set([defect], 1, seed=int(rng.integers(1 << 30)), cfg=relight_cfg)[0]
+                defect = make_relit_set([defect], 1, seed=int(rng.integers(1 << 30)), cfg=cfg)[0]
                 imgs += [normal, defect]
                 masks += [np.zeros(img.shape[:2], np.uint8), mask]
                 src += [i, i]

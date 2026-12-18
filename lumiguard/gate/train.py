@@ -75,7 +75,8 @@ def train_gate(X: np.ndarray, zA: np.ndarray, zB: np.ndarray, y: np.ndarray, gro
     gate.sd.copy_(T["X"][tr].std(0).clamp_min(1e-3))
     head = ScoreHead()
 
-    def run(model_w, params: list[torch.nn.Parameter], head: ScoreHead) -> tuple[list[dict[str, float]], float, dict]:
+    def run(model_w: Any, params: list[torch.nn.Parameter], head: ScoreHead) -> tuple[list[dict[str, float]], float, dict]:
+        """Adam on ``params`` with early stopping on val BCE; ``model_w`` maps X -> w. Returns history, best BCE, best state."""
         opt = torch.optim.Adam(params, lr=g["lr"])
         tr_idx = np.flatnonzero(tr)
         rng = np.random.default_rng(seed)

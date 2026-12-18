@@ -119,7 +119,9 @@ def evaluate(cfg: dict[str, Any], make_method: Callable[[dict[str, Any]], Any], 
                           "map": pred["anomaly_map"].astype(np.float32), "lighting": it["lighting"]})
             if cfg["eval"].get("save_maps"):
                 raw_dir.mkdir(parents=True, exist_ok=True)
-                np.save(raw_dir / (Path(rec.path).stem or "img") , pred["anomaly_map"].astype(np.float16))
+                # good/ and bad/ folders can share file names: prefix the label
+                name = f"{'bad' if it['label'] else 'good'}_{Path(rec.path).stem or 'img'}"
+                np.save(raw_dir / name, pred["anomaly_map"].astype(np.float16))
         ms = float(np.mean(times)) if times else float("nan")
         stages = {f"t_{k}": float(np.mean([st.get(k, 0.0) for st in stage_times]))
                   for k in sorted({k for st in stage_times for k in st})}
@@ -149,6 +151,7 @@ def lumiguard_factory(cfg: dict[str, Any]) -> Any:
 
 
 def main() -> None:
+    """CLI entry point (see module docstring)."""
     ap = add_config_args(argparse.ArgumentParser(description=__doc__.splitlines()[0]))
     ap.add_argument("--k", type=int, default=None, help="override data.k_shot")
     ap.add_argument("--seed", type=int, default=None, help="override seed")

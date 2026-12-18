@@ -93,6 +93,7 @@ def timing_table(runs: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    """CLI entry point (see module docstring)."""
     ap = add_config_args(argparse.ArgumentParser(description="ablation runner"))
     ap.add_argument("--k", type=int, nargs="+", default=None, help="k-shot values (default 1 4 16; dev: 1 4)")
     ap.add_argument("--seeds", type=int, nargs="+", default=None, help="seeds (default 0 1 2; dev: 0 1)")
