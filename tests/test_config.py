@@ -43,3 +43,21 @@ def test_same_seed_same_numbers() -> None:
     g2 = seed_everything(7)
     b = (g2.random(5), np.random.rand(3), torch.rand(3))
     assert np.allclose(a[0], b[0]) and np.allclose(a[1], b[1]) and torch.allclose(a[2], b[2])
+
+
+def test_drive_env_resolves_dataset_roots(monkeypatch) -> None:
+    monkeypatch.setenv("LUMIGUARD_DATA_ROOT", "/content/drive/MyDrive/datasets")
+    monkeypatch.delenv("LUMIGUARD_MVTEC_AD2_ROOT", raising=False)
+    visa_cfg = load_config(data_path="configs/datasets/visa.yaml")
+    assert visa_cfg["data"]["root"] == "/content/drive/MyDrive/datasets/visa"
+    assert visa_cfg["paths"]["data_root"] == "/content/drive/MyDrive/datasets"
+
+    syn_cfg = load_config(data_path="configs/dev.yaml")
+    assert syn_cfg["data"]["dataset"] == "synthetic"
+
+    monkeypatch.setenv("LUMIGUARD_MVTEC_AD2_ROOT", "/content/drive/MyDrive/custom_mvtec2")
+    mv2_cfg = load_config(data_path="configs/mvtec_ad2.yaml")
+    assert mv2_cfg["data"]["root"] == "/content/drive/MyDrive/custom_mvtec2"
+
+    over_cfg = load_config(data_path="configs/mvtec_ad2.yaml", overrides={"data": {"root": "/tmp/other"}})
+    assert over_cfg["data"]["root"] == "/tmp/other"

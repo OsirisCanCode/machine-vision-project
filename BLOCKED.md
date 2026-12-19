@@ -20,8 +20,8 @@ Each item: **What** · **Why** · **Exact steps** · **Command to run afterwards
 **Why:** PatchCore and DINO-only on the full MVTec AD 2 data need a GPU (DINOv2-base at 448 px, wide_resnet50 at 448 px).
 
 **Exact steps:**
-1. Finish the two items above (repo on GitHub, MVTec AD 2 in Drive).
-2. Open `notebooks/colab_runner.ipynb` in Colab with a GPU runtime, run cells 1–7.
+1. Ensure MVTec AD 2 is saved in Google Drive (cell 3b of `notebooks/colab_runner.ipynb` downloads it directly into Drive).
+2. Upload `notebooks/colab_runner.ipynb` to Colab (or open it from Drive) with a GPU runtime, run cells 1–7.
 3. Run: `!python scripts/run_baselines.py --data-config configs/mvtec_ad2.yaml --k 1 4 16 --seeds 0 1 2`
 4. Optional EfficientAD: `!pip install anomalib` first; EfficientAD integration is not implemented yet (anomalib was not available to test against) — PatchCore + DINO-only are complete.
 5. Run the last notebook cell to copy `results/` to Drive, then copy `results/baselines.csv`, `results/runs/` and the new lines of `results/LOG.md` into the repo and commit.

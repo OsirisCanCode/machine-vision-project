@@ -10,7 +10,8 @@ def test_guard_exits_outside_colab(monkeypatch, capsys) -> None:
     monkeypatch.delenv("LUMIGUARD_ALLOW_LOCAL", raising=False)
     with pytest.raises(SystemExit) as e:
         runtime.require_colab("run_eval")
-    assert e.value.code == 2 and "only in Google Colab" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert e.value.code == 2 and "only in Google Colab" in err and "github.com" not in err.lower()
 
 
 def test_guard_passes_in_colab_or_with_override(monkeypatch) -> None:

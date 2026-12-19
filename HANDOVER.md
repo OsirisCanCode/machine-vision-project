@@ -26,7 +26,7 @@ Human-only steps: `BLOCKED.md`. Setup and commands: `README.md`.
 | Code, milestones M0–M6 (pipeline, baselines, eval, ablation, tables, figures, demo, video) | **done**, 75 tests, on `main` |
 | Aspect-ratio fix (non-square MVTec AD 2 images are tiled, not squashed) | **done** (`lumiguard/tiling.py`) |
 | Colab-only guard (experiments refuse to run on a laptop) | **done** (`lumiguard/runtime.py`) |
-| Repo public on GitHub, Colab can clone it | **done** |
+| Self-contained Colab notebook (all code embedded in Colab, no GitHub import, uses Google Drive dataset address) | **done** (`notebooks/colab_runner.ipynb`, `scripts/build_colab_notebook.py`) |
 | MVTec AD 2 `sheet_metal` + `walnuts` in Ronit's Google Drive (`MyDrive/datasets/mvtec_ad2/`) | **done** |
 | First GPU session (T4): baselines, single-branch, full LumiGuard at k=4 seed 0, start of ablation | **done, but its CSV files were lost** (see 3) |
 | Save results to Drive during runs + resume after a disconnect | **TODO** (not built yet; until then run cell 9 after every job) |
@@ -76,8 +76,8 @@ at full settings.
 
 ### Step A — [HUMAN] run the GPU jobs in Colab
 
-1. Open `notebooks/colab_runner.ipynb` from GitHub in Colab → Runtime → Change runtime type → **T4 GPU**.
-2. Run cells 1 → 7 in order (3: allow Drive access; 3b: skipped if the data is already there; 6 links `data/` to Drive; 7: tests must pass).
+1. Upload `notebooks/colab_runner.ipynb` directly to Google Colab (or open it from Google Drive — no GitHub clone needed) → Runtime → Change runtime type → **T4 GPU**.
+2. Set `DRIVE_DATASET_ROOT` / `DRIVE_MVTEC_AD2_DIR` in cell 1 if your Drive folder differs, then run cells 1 → 7 in order (3: allow Drive access; 3b: skipped if MVTec AD 2 is already in Drive; 4.x: builds the codebase inside Colab; 5: installs deps; 6: points configs & `data/` to your Google Drive dataset address; 7: tests must pass).
 3. Run, in order: **Baselines**, **Single-branch**, **Full LumiGuard**, **Ablation** (first `--only 01 07`, then
    uncomment the full line), **Timing**. Then **8b** (tables and figures).
 4. **Run cell 9 (copy results to Drive) after every job cell.** Colab disconnects (free sessions last a few hours)

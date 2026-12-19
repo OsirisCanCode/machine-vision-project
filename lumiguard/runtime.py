@@ -33,7 +33,7 @@ def require_colab(script: str) -> None:
     if in_colab() or os.environ.get("LUMIGUARD_ALLOW_LOCAL") == "1":
         return
     print(f"[{script}] This project's experiments run only in Google Colab (GPU).\n"
-          f"Open {NOTEBOOK} in Colab (File -> Open notebook -> GitHub -> OsirisCanCode/machine-vision-project),\n"
+          f"Open {NOTEBOOK} directly in Google Colab (upload it or open it from Google Drive),\n"
           f"choose a GPU runtime and run the cells there. To debug locally anyway: LUMIGUARD_ALLOW_LOCAL=1.",
           file=sys.stderr)
     sys.exit(2)

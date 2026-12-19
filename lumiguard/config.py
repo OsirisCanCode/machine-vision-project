@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import os
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,26 @@ def _read_yaml(path: str | Path) -> dict[str, Any]:
         return yaml.safe_load(f) or {}
 
 
+def _apply_drive_roots(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Resolve relative ``data/...`` roots from ``LUMIGUARD_DATA_ROOT`` / ``LUMIGUARD_MVTEC_AD2_ROOT`` when set."""
+    data_root = os.environ.get("LUMIGUARD_DATA_ROOT")
+    mvtec2_root = os.environ.get("LUMIGUARD_MVTEC_AD2_ROOT")
+    data_cfg = cfg.get("data", {})
+    dataset = data_cfg.get("dataset")
+    if data_root:
+        if cfg.get("paths", {}).get("data_root") == "data":
+            cfg["paths"]["data_root"] = data_root
+        raw_root = data_cfg.get("root")
+        if dataset != "synthetic" and isinstance(raw_root, str):
+            if raw_root == "data":
+                data_cfg["root"] = data_root
+            elif raw_root.startswith("data/"):
+                data_cfg["root"] = str(Path(data_root) / raw_root[len("data/"):])
+    if mvtec2_root and dataset == "mvtec_ad2":
+        data_cfg["root"] = mvtec2_root
+    return cfg
+
+
 def load_config(
     path: str | Path | None = None,
     dev: bool = False,
@@ -64,6 +85,7 @@ def load_config(
         cfg = deep_merge(cfg, _read_yaml(path))
     if dev:
         cfg = deep_merge(cfg, cfg.get("dev", {}))
+    _apply_drive_roots(cfg)
     if overrides:
         cfg = deep_merge(cfg, overrides)
     cfg["dev_mode"] = bool(dev)

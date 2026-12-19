@@ -19,6 +19,7 @@ the tag is ``None``. ``test_private`` is tagged ``regular`` and ``test_private_m
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 from lumiguard.data.base import AnomalyDataset, Record, find_mask, list_images
@@ -65,8 +66,11 @@ class MVTecAD2(AnomalyDataset):
 
 def main() -> None:
     """CLI: ``python -m lumiguard.data.mvtec_ad2 --list [--root data/mvtec_ad2]``."""
+    default_root = os.environ.get("LUMIGUARD_MVTEC_AD2_ROOT")
+    if not default_root and os.environ.get("LUMIGUARD_DATA_ROOT"):
+        default_root = str(Path(os.environ["LUMIGUARD_DATA_ROOT"]) / "mvtec_ad2")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default="data/mvtec_ad2")
+    ap.add_argument("--root", default=default_root or "data/mvtec_ad2")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
     ds = MVTecAD2(args.root, image_size=None)

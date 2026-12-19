@@ -27,8 +27,10 @@ through [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb). Outside 
 message (`lumiguard/runtime.py`). Only `pytest`, `python -m lumiguard.data.mvtec_ad2 --list` and
 `scripts/make_tables.py` run anywhere. `LUMIGUARD_ALLOW_LOCAL=1` overrides the check for debugging the code itself.
 
-In Colab: File → Open notebook → GitHub → `OsirisCanCode/machine-vision-project` → `notebooks/colab_runner.ipynb`,
-Runtime → GPU, then run the cells top to bottom (cell 3b downloads MVTec AD 2 into your Drive).
+In Colab: upload [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb) directly to Google Colab (or
+open it from Google Drive — **no GitHub import/clone is needed**), set `DRIVE_DATASET_ROOT` / `DRIVE_MVTEC_AD2_DIR`
+in Cell 1, select Runtime → GPU, and run the cells top to bottom (cell 3b saves MVTec AD 2 into your Google Drive,
+Section 4 writes the full codebase inside Colab, and cell 6 points all configs directly to your Drive dataset path).
 
 ## Setup (local, for development and tests only)
 
@@ -43,9 +45,11 @@ pytest -q                               # ~10 s on a laptop CPU; downloads faceb
 On macOS, `faiss` and `torch` clash (two OpenMP runtimes), so the memory bank uses `torch.cdist` there
 (`LUMIGUARD_FAISS=1` forces faiss). On Linux/Colab faiss is used.
 
-GPU runs are done in Colab with [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb): it mounts Drive,
-clones this repo, installs requirements, links `MyDrive/datasets` to `data/`, runs a chosen script and copies
-`results/` back to Drive.
+GPU runs are done in Colab with the self-contained [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb):
+it mounts Drive, writes the full codebase directly inside `/content/lumiguard` without cloning from GitHub,
+installs requirements, points all dataset paths directly to your Google Drive folder (`MyDrive/datasets`), runs a
+chosen script, and copies `results/` back to Drive. Rebuild the notebook after any local code edits with
+`python scripts/build_colab_notebook.py`.
 
 ## Datasets
 
@@ -132,7 +136,7 @@ lumiguard/
   video/track.py    extension: optical flow + Kalman tracking
   pipeline.py       LumiGuard.fit / predict / save / load
 scripts/            run_baselines.py (incl. minimal PatchCore), run_ablation.py, export_mvtec_ad2.py,
-                    make_figures.py, make_tables.py
+                    make_figures.py, make_tables.py, build_colab_notebook.py
 notebooks/          colab_runner.ipynb
 demo/app.py         Gradio demo
 tests/              pytest, synthetic data only, CPU, < 10 s each
