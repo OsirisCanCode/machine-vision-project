@@ -29,7 +29,9 @@ Human-only steps: `BLOCKED.md`. Setup and commands: `README.md`.
 | Self-contained Colab notebook (all code embedded in Colab, no GitHub import, uses Google Drive dataset address) | **done** (`notebooks/colab_runner.ipynb`, `scripts/build_colab_notebook.py`) |
 | MVTec AD 2 `sheet_metal` + `walnuts` in Ronit's Google Drive (`MyDrive/datasets/mvtec_ad2/`) | **done** |
 | First GPU session (T4): baselines, single-branch, full LumiGuard at k=4 seed 0, start of ablation | **done, but its CSV files were lost** (see 3) |
-| Save results to Drive during runs + resume after a disconnect | **TODO** (not built yet; until then run cell 9 after every job) |
+| Save results to Drive after every job cell | **done** (each job cell ends with an `rsync` to `DRIVE_RESULTS_DIR`, score maps excluded) |
+| Resume a half-finished job after a disconnect | **TODO** (a cell interrupted mid-way reruns from its start) |
+| Notebook kept in sync with the code | after any code change run `python scripts/build_colab_notebook.py`; `tests/test_notebook.py` fails if you forget |
 | Full GPU runs: baselines k∈{1,4,16} × seeds {0,1,2}, 9-config ablation, timing | **TODO** — step A |
 | Real tables/figures, honest answer to the claim | **TODO** — step B |
 | MVTec AD 2 server submission (needs the official "code utils") | **TODO** — step C |
@@ -80,8 +82,8 @@ at full settings.
 2. Set `DRIVE_DATASET_ROOT` / `DRIVE_MVTEC_AD2_DIR` in cell 1 if your Drive folder differs, then run cells 1 → 7 in order (3: allow Drive access; 3b: skipped if MVTec AD 2 is already in Drive; 4.x: builds the codebase inside Colab; 5: installs deps; 6: points configs & `data/` to your Google Drive dataset address; 7: tests must pass).
 3. Run, in order: **Baselines**, **Single-branch**, **Full LumiGuard**, **Ablation** (first `--only 01 07`, then
    uncomment the full line), **Timing**. Then **8b** (tables and figures).
-4. **Run cell 9 (copy results to Drive) after every job cell.** Colab disconnects (free sessions last a few hours)
-   and anything not copied to Drive is lost; after a reconnect, rerun cells 1–7 and the remaining job cells.
+4. Each job cell saves `results/` to Drive when it finishes. Colab disconnects (free sessions last a few hours):
+   a cell cut off mid-way loses its own unfinished runs, so after a reconnect rerun cells 1–7 and that job cell.
 5. When done, download `MyDrive/lumiguard_results/` and copy it over the repo's `results/` (or give it to your
    agent), then do step B.
 
@@ -140,8 +142,9 @@ figure list with captions), check results/tables/*.tex, and re-verify the README
 
 ## 5. Things that will trip you up
 
-- **Colab disconnects lose anything not in Drive.** Run cell 9 after every job. A worthwhile code fix: symlink
-  `results/` to Drive in cell 6 and let `evaluate()` skip runs whose CSV exists.
+- **Colab disconnects lose the job that was running.** Finished job cells are already in Drive. A worthwhile
+  code fix: let `evaluate()` skip runs whose CSV already exists, so long jobs resume instead of restarting.
+- **The notebook embeds a copy of the code.** Edit the real files, then `python scripts/build_colab_notebook.py`.
 - **Colab-only guard:** scripts print a message and exit on a laptop. `LUMIGUARD_ALLOW_LOCAL=1` is for debugging
   a crash only, never for results.
 - `--dev` output goes to `results/dev/` and is a synthetic smoke test, never a result.

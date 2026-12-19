@@ -117,6 +117,9 @@ def _write_calls(files: list[Path]) -> str:
     return "\n\n".join(blocks)
 
 
+SAVE = '\n!mkdir -p "$DRIVE_RESULTS_DIR" && rsync -a --exclude raw results/ "$DRIVE_RESULTS_DIR/" && echo "saved results to $DRIVE_RESULTS_DIR"'
+
+
 def build_notebook() -> dict:
     """Construct the complete self-contained ``colab_runner.ipynb`` dict."""
     cells: list[dict] = [
@@ -244,29 +247,34 @@ def build_notebook() -> dict:
             'dev = "--dev" if DEV else ""\n'
             "# Baselines (M1.T4)\n"
             '!python scripts/run_baselines.py --data-config "$CONFIG" --k 1 4 16 --seeds 0 1 2 $dev'
+            + SAVE
         ),
         _md("### Single-branch runs (M2.T4)\nRun this cell for texture-only and DINO-on-R baselines."),
         _code(
             "# Single-branch runs (M2.T4)\n"
             '!python -m lumiguard.eval.run_eval --data-config "$CONFIG" --config configs/ablation/03_texture_only.yaml $dev\n'
             '!python -m lumiguard.eval.run_eval --data-config "$CONFIG" --config configs/ablation/02_dino_on_R.yaml $dev'
+            + SAVE
         ),
         _md("### Full LumiGuard (M3.T4)\nRun this cell for full LumiGuard evaluation."),
         _code(
             "# Full LumiGuard (M3.T4)\n"
             '!python -m lumiguard.eval.run_eval --data-config "$CONFIG" --config configs/ablation/07_full.yaml $dev'
+            + SAVE
         ),
         _md("### Ablation (M4.T2)\nRun quick comparison first (`01` vs `07`), or uncomment the full 9-config sweep."),
         _code(
             "# Ablation (M4.T2): quick first (DINO-only vs full), then everything\n"
             '!python scripts/run_ablation.py --data-config "$CONFIG" --only 01 07 $dev\n'
             '# !python scripts/run_ablation.py --data-config "$CONFIG" $dev   # full: 9 configs x k 1/4/16 x seeds 0/1/2'
+            + SAVE
         ),
         _md("### Timing (M4.T4) and MVTec AD 2 export (M4.T3)\nMeasure per-stage runtime/memory and export private split predictions."),
         _code(
             "# Timing (M4.T4) and MVTec AD 2 export (M4.T3)\n"
             '!python scripts/run_ablation.py --data-config "$CONFIG" --timing $dev\n'
             '!python scripts/export_mvtec_ad2.py --data-config "$CONFIG" --config configs/ablation/07_full.yaml $dev'
+            + SAVE
         ),
         _md("## 8b. Tables and figures\nBuilds `results/main_table.csv`, the LaTeX tables, and every figure from the CSVs written above."),
         _code(
@@ -274,13 +282,14 @@ def build_notebook() -> dict:
             '!python scripts/make_figures.py --data-config "$CONFIG" --all $dev\n'
             'out_res = "results/dev" if DEV else "results"\n'
             "!ls -la $out_res/figures $out_res/tables"
+            + SAVE
         ),
         _md("## 8c. Demo (optional)\nSelf-test of the Gradio demo; for the web UI run `!python demo/app.py --share` and open the printed public link."),
         _code("!python demo/app.py --selftest"),
-        _md("## 9. Copy results back to Google Drive\nCopies `results/` into `DRIVE_RESULTS_DIR` on your Google Drive so outputs survive Colab disconnects."),
+        _md("## 9. Copy results back to Google Drive\nEvery job cell above already saves `results/` to `DRIVE_RESULTS_DIR` when it finishes (score maps in `results/raw/` stay on the Colab disk). Run this to save again and list what is in Drive."),
         _code(
             '!mkdir -p "$DRIVE_RESULTS_DIR"\n'
-            '!if [ -d results ] && [ "$(ls -A results)" ]; then cp -r results/* "$DRIVE_RESULTS_DIR/"; fi\n'
+            '!rsync -a --exclude raw results/ "$DRIVE_RESULTS_DIR/"\n'
             '!ls -la "$DRIVE_RESULTS_DIR"'
         ),
     ]
