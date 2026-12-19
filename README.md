@@ -1,5 +1,7 @@
 # LumiGuard
 
+> **Taking over the project? Start with [HANDOVER.md](HANDOVER.md)** — status, first GPU results and the exact next steps.
+
 Few-shot industrial defect detection that keeps working when the lighting changes.
 
 LumiGuard stores patch features of a few *normal* images in a memory bank and flags test patches that are far

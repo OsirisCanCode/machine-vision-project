@@ -1,5 +1,5 @@
 # Progress
-Last updated: 2026-12-18 — Current milestone: M0–M6 done in code; real-data runs blocked (see BLOCKED.md)
+Last updated: 2026-12-19 — Current state: code done; first GPU session done (k=4, seed 0); full GPU runs next. **Start at HANDOVER.md.**
 
 ## Summary
 **Done.** Every task M0.T1–M6.T1 is implemented, tested (`pytest`: 69 passed, 1 skipped — the anomalib
@@ -51,9 +51,13 @@ then, in Colab (`notebooks/colab_runner.ipynb`, GPU):
 - [x] M6.T1 Video tracking (extension) — commit bf65dc4 (Farneback flow + constant-velocity Kalman, confirmed after ≥ 3 frames; synthetic moving-defect test)
 
 ## Results so far
-No real-data runs yet (datasets and GPU runs are in BLOCKED.md). `results/LOG.md` only holds `--dev` smoke-test
-lines on the synthetic dataset (marked `--dev`, CSVs in `results/dev/`); they check that the code runs and are
-not evidence for or against the project's claim.
+- **First GPU session (2026-12-18, Colab T4, MVTec AD 2 test_public, k=4, seed 0, DINOv2-base, 448 px).**
+  The Colab runtime disconnected before `results/` was copied to Drive, so this session's CSVs and `LOG.md`
+  lines are lost; the numbers were copied by hand from the cell output into `HANDOVER.md` §3. AU-PRO@0.3
+  changed lighting: sheet_metal PatchCore 0.523, DINO-only 0.695, LumiGuard 0.693; walnuts PatchCore 0.585,
+  DINO-only 0.617, LumiGuard 0.693. Regular lighting: sheet_metal 0.529 / 0.709 / 0.709; walnuts 0.628 / 0.673 /
+  0.737. One seed only — not yet evidence; rerun with 3 seeds and k∈{1,4,16} (HANDOVER.md step A).
+- `results/LOG.md` otherwise holds `--dev` smoke-test lines (synthetic) and the CPU sheet_metal check (see Issues).
 
 ## Decisions
 - **Repository root = `lumiguard/` of the plan layout.** The git repo `machine-vision-project` already existed,
@@ -164,6 +168,9 @@ not evidence for or against the project's claim.
   demo runs in Colab with `--share`. `pytest`, the dataset `--list` and `make_tables.py` still run anywhere.
 
 ## Issues
+- **Colab disconnect lost results (2026-12-18).** Not fixed in code yet: run notebook cell 9 after every job (see HANDOVER.md §5).
+- **Image-score issue from the CPU check did not reproduce on GPU:** at full settings LumiGuard's image AUROC was
+  0.918 (sheet_metal) / 0.823 (walnuts) vs DINO-only 0.908 / 0.768 (k=4, seed 0). No change made; recheck with 3 seeds.
 - **First real-data check (2026-12-18, sheet_metal, CPU, dev settings: dinov2-small, short side 256, k = 4,
   all 114 test_public images; CSVs in `results/dev/runs/*_sheet_metal_real_dev.csv`). Not final results.**
   AU-PRO@0.3 all / changed: DINO-only 0.441 / 0.438, full LumiGuard 0.468 / 0.467, texture-only 0.299 / 0.286.

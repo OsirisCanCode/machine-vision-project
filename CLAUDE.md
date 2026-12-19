@@ -1,6 +1,6 @@
 # CLAUDE.md — rules for working on LumiGuard
 
-The full specification is in `LUMIGUARD_PLAN.md` (do not edit it). Progress lives in `PROGRESS.md`,
+**Start every new session by reading `HANDOVER.md`** (status and next steps). The full specification is in `LUMIGUARD_PLAN.md` (do not edit it). Progress lives in `PROGRESS.md`,
 human-only steps in `BLOCKED.md`.
 
 ## Rules

@@ -2,26 +2,9 @@
 
 Each item: **What** · **Why** · **Exact steps** · **Command to run afterwards**.
 
-## Push the repo to GitHub and set the URL in the Colab notebook
-**Why:** Colab clones the code from GitHub; the notebook needs the repository URL.
-
-**Exact steps:**
-1. Make sure https://github.com/OsirisCanCode/machine-vision-project is the repo you want Colab to use (it is the configured `origin`) and that it is accessible from your Google account (public, or use a token in the URL).
-2. If you use another repo: `git remote set-url origin <url> && git push -u origin main`.
-3. Open `notebooks/colab_runner.ipynb` and set `REPO_URL` in the first code cell.
-
-**Command to run afterwards:** In Colab: Runtime → Run all (cells 1–7) to check the setup.
-
-## Download MVTec AD 2 (start with sheet_metal and walnuts)
-**Why:** Main benchmark. No dataset is present locally, so every real-data run is blocked.
-
-**Exact steps:**
-1. Register and download MVTec AD 2 from https://www.mvtec.com/company/research/datasets/mvtec-ad-2 (licence: CC BY-NC-SA 4.0).
-2. Unpack so that the folders are `datasets/mvtec_ad2/<category>/{train,validation,test_public,test_private,test_private_mixed}` in Google Drive (`MyDrive/datasets/mvtec_ad2/`) and, for local runs, in `data/mvtec_ad2/`.
-3. Also copy any evaluation utilities shipped with the dataset into `data/mvtec_ad2/tools/`.
-4. Run `python -m lumiguard.data.mvtec_ad2 --list` and check that the lighting tags per split look right (see PROGRESS.md → Decisions, 'Lighting tag'). If the file names do not contain the lighting condition, tell Claude Code so the loader can be adapted.
-
-**Command to run afterwards:** `python -m lumiguard.data.mvtec_ad2 --list` then `python -m lumiguard.eval.run_eval --config configs/mvtec_ad2.yaml --dev`
+> Done (2026-12-18): repo pushed and public; MVTec AD 2 sheet_metal + walnuts in `MyDrive/datasets/mvtec_ad2/`.
+> First GPU session ran at k=4 seed 0 but its CSVs were lost on disconnect (numbers in `HANDOVER.md` §3).
+> Order of the remaining steps: `HANDOVER.md` §4.
 
 ## Download M2AD, MVTec AD and VisA
 **Why:** Needed for the illumination/view robustness check (M2AD Invariant) and the 'no loss under normal lighting' check (MVTec AD, VisA).
