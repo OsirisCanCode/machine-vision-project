@@ -85,10 +85,8 @@ def _code(source: str) -> dict:
 
 
 def _hidden_code(title: str, source: str) -> dict:
-    """Code cell shown collapsed in Colab: only ``title`` is visible ("Show code" reveals the source)."""
-    cell = _code(f"# @title {title}\n" + source)
-    cell["metadata"] = {"cellView": "form"}
-    return cell
+    """Code cell with a one-line title comment (the full source stays visible in the notebook)."""
+    return _code(f"# {title}\n" + source)
 
 
 def _string_literal(text: str) -> str:
@@ -124,6 +122,7 @@ def _write_calls(files: list[Path]) -> str:
     return "\n\n".join(blocks)
 
 
+SHOW = "\nshow_results()"
 SAVE = '\n!mkdir -p "$DRIVE_RESULTS_DIR" && rsync -a --exclude raw results/ "$DRIVE_RESULTS_DIR/" && echo "saved results to $DRIVE_RESULTS_DIR"'
 
 
@@ -196,8 +195,8 @@ def build_notebook() -> dict:
         ),
         _md(
             "## 4. Build the LumiGuard codebase in Colab (no GitHub required)\n"
-            "Creates `/content/lumiguard` and writes every project file. The code cells are collapsed so the notebook reads as "
-            "settings → build → run → results; click **Show code** on any of them to read the source. Just run them in order."
+            "Creates `/content/lumiguard` and writes every project file from the code cells below (all the source code is "
+            "right here in the notebook). Run them in order."
         ),
         _md(
             "### 4.0 Workspace setup, package metadata, and requirements\n"
@@ -229,7 +228,7 @@ def build_notebook() -> dict:
         files = _expand_patterns(patterns)
         cells.append(_md(f"{heading}\n{desc}"))
         title = heading.lstrip("# ").split("(")[0].strip()
-        cells.append(_hidden_code(f"{title} — writes {len(files)} files (click Show code to read them)",
+        cells.append(_hidden_code(f"{title} — writes {len(files)} files ",
                                   _write_calls(files) + f'\nprint("wrote {len(files)} files")'))
 
     cells += [
@@ -267,6 +266,26 @@ def build_notebook() -> dict:
             'print("MVTec AD 2 Drive address: ", DRIVE_MVTEC_AD2_DIR)\n'
             '!python -m lumiguard.data.mvtec_ad2 --list --root "$DRIVE_MVTEC_AD2_DIR"'
         ),
+        _md("### Show results in this notebook\nDefines `show_results()`: after every job cell it prints the AU-PRO@0.3 and "
+            "image AUROC of every finished run as a table (rows = method, k, seed; columns = category x lighting)."),
+        _code(
+            "import glob\n"
+            "import pandas as pd\n"
+            "from IPython.display import display, Markdown\n\n"
+            "def show_results(metric_list=(\"au_pro_03\", \"image_auroc\")):\n"
+            "    root = \"results/dev\" if DEV else \"results\"\n"
+            "    files = sorted(glob.glob(f\"{root}/runs/*.csv\"))\n"
+            "    if not files:\n"
+            "        print(\"no finished runs yet in\", root)\n"
+            "        return\n"
+            "    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)\n"
+            "    df = df[df[\"lighting\"].isin([\"regular\", \"changed\", \"all\"])]\n"
+            "    for m in metric_list:\n"
+            "        t = df.pivot_table(index=[\"method\", \"k_shot\", \"seed\"], columns=[\"category\", \"lighting\"], values=m)\n"
+            "        display(Markdown(f\"**{m}** ({len(files)} runs, {root}/runs)\"))\n"
+            "        display(t.round(3))\n\n"
+            "show_results()"
+        ),
         _md("## 7. Run the tests\nQuick sanity check (CPU, synthetic data)."),
         _code("!python -m pytest -q"),
         _md("## 8. Run a script\nPick one of the commands below to run GPU jobs using the dataset in Google Drive."),
@@ -274,27 +293,27 @@ def build_notebook() -> dict:
             'dev = "--dev" if DEV else ""\n'
             "# Baselines (M1.T4)\n"
             '!python scripts/run_baselines.py --data-config "$CONFIG" --k 1 4 16 --seeds 0 1 2 $dev'
-            + SAVE
+            + SAVE + SHOW
         ),
         _md("### Single-branch runs (M2.T4)\nRun this cell for texture-only and DINO-on-R baselines."),
         _code(
             "# Single-branch runs (M2.T4)\n"
             '!python -m lumiguard.eval.run_eval --data-config "$CONFIG" --config configs/ablation/03_texture_only.yaml $dev\n'
             '!python -m lumiguard.eval.run_eval --data-config "$CONFIG" --config configs/ablation/02_dino_on_R.yaml $dev'
-            + SAVE
+            + SAVE + SHOW
         ),
         _md("### Full LumiGuard (M3.T4)\nRun this cell for full LumiGuard evaluation."),
         _code(
             "# Full LumiGuard (M3.T4)\n"
             '!python -m lumiguard.eval.run_eval --data-config "$CONFIG" --config configs/ablation/07_full.yaml $dev'
-            + SAVE
+            + SAVE + SHOW
         ),
         _md("### Ablation (M4.T2)\nRun quick comparison first (`01` vs `07`), or uncomment the full 9-config sweep."),
         _code(
             "# Ablation (M4.T2): quick first (DINO-only vs full), then everything\n"
             '!python scripts/run_ablation.py --data-config "$CONFIG" --only 01 07 $dev\n'
             '# !python scripts/run_ablation.py --data-config "$CONFIG" $dev   # full: 9 configs x k 1/4/16 x seeds 0/1/2'
-            + SAVE
+            + SAVE + SHOW
         ),
         _md("### Timing (M4.T4) and MVTec AD 2 export (M4.T3)\nMeasure per-stage runtime/memory and export private split predictions."),
         _code(
@@ -303,12 +322,18 @@ def build_notebook() -> dict:
             '!python scripts/export_mvtec_ad2.py --data-config "$CONFIG" --config configs/ablation/07_full.yaml $dev'
             + SAVE
         ),
-        _md("## 8b. Tables and figures\nBuilds `results/main_table.csv`, the LaTeX tables, and every figure from the CSVs written above."),
+        _md("## 8b. Tables and figures\nBuilds `results/main_table.csv`, the LaTeX tables, and every figure from the CSVs written above, and shows them all right here."),
         _code(
             "!python scripts/make_tables.py $dev\n"
             '!python scripts/make_figures.py --data-config "$CONFIG" --all $dev\n'
             'out_res = "results/dev" if DEV else "results"\n'
-            "!ls -la $out_res/figures $out_res/tables"
+            "!ls -la $out_res/figures $out_res/tables\n"
+            "from IPython.display import Image\n"
+            "for md in sorted(glob.glob(f\"{out_res}/tables/*.md\")):\n"
+            "    display(Markdown(open(md).read()))\n"
+            "for png in sorted(glob.glob(f\"{out_res}/figures/*.png\")):\n"
+            "    print(png)\n"
+            "    display(Image(png, width=900))"
             + SAVE
         ),
         _md("## 8c. Demo (optional)\nSelf-test of the Gradio demo; for the web UI run `!python demo/app.py --share` and open the printed public link."),
