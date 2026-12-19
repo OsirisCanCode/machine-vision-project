@@ -84,6 +84,13 @@ def _code(source: str) -> dict:
     return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": source}
 
 
+def _hidden_code(title: str, source: str) -> dict:
+    """Code cell shown collapsed in Colab: only ``title`` is visible ("Show code" reveals the source)."""
+    cell = _code(f"# @title {title}\n" + source)
+    cell["metadata"] = {"cellView": "form"}
+    return cell
+
+
 def _string_literal(text: str) -> str:
     """Return a Python string literal that evaluates to ``text`` (after stripping one leading newline if raw)."""
     if text == "":
@@ -126,7 +133,9 @@ def build_notebook() -> dict:
         _md(
             "# LumiGuard — Self-Contained Colab Runner\n"
             "Runs the entire LumiGuard codebase and GPU experiments directly inside Google Colab, with **no GitHub "
-            "clone or import**. All source files live in Section 4 below, and datasets + outputs use your Google Drive."
+            "clone or import**. All source files live in Section 4 below, and datasets + outputs use your Google Drive.\n\n"
+            "**How to use:** Runtime → Change runtime type → T4 GPU, then run sections 1 → 7 in order (set the Drive "
+            "folders in section 1 first), then the job cells in section 8. Each job saves its results to Drive."
         ),
         _md(
             "## 1. Settings\n"
@@ -187,14 +196,15 @@ def build_notebook() -> dict:
         ),
         _md(
             "## 4. Build the LumiGuard codebase in Colab (no GitHub required)\n"
-            "Creates `/content/lumiguard` and writes every project file directly from the cells below. Run Section 4 "
-            "top-to-bottom (or click the Play button on this Section 4 heading in Colab to run all of Section 4 at once)."
+            "Creates `/content/lumiguard` and writes every project file. The code cells are collapsed so the notebook reads as "
+            "settings → build → run → results; click **Show code** on any of them to read the source. Just run them in order."
         ),
         _md(
             "### 4.0 Workspace setup, package metadata, and requirements\n"
             "Creates `/content/lumiguard`, sets up `write_file`, and writes `pyproject.toml` and `requirements.txt`."
         ),
-        _code(
+        _hidden_code(
+            "Workspace setup — creates /content/lumiguard and write_file()",
             "import os\n"
             "import sys\n"
             "from pathlib import Path\n\n"
@@ -218,7 +228,9 @@ def build_notebook() -> dict:
     for heading, desc, patterns in GROUPS:
         files = _expand_patterns(patterns)
         cells.append(_md(f"{heading}\n{desc}"))
-        cells.append(_code(_write_calls(files)))
+        title = heading.lstrip("# ").split("(")[0].strip()
+        cells.append(_hidden_code(f"{title} — writes {len(files)} files (click Show code to read them)",
+                                  _write_calls(files) + f'\nprint("wrote {len(files)} files")'))
 
     cells += [
         _md("## 5. Install requirements\nTorch is pre-installed on Colab; pip keeps the matching CUDA build and installs `lumiguard`."),
