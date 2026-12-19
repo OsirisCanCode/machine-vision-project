@@ -140,11 +140,26 @@ def build_notebook() -> dict:
             'DRIVE_RESULTS_DIR = "/content/drive/MyDrive/lumiguard_results"\n\n'
             "# Experiment settings\n"
             'CONFIG = "configs/mvtec_ad2.yaml"\n'
-            "DEV = False  # True = tiny synthetic smoke test\n"
+            "DEV = False  # True = small, CPU-friendly run (dinov2-small, 256 px, 8 test images per category)\n"
+            "CPU_FALLBACK = True  # no GPU available -> switch to DEV automatically instead of running for days\n"
             'dev = "--dev" if DEV else ""'
         ),
-        _md("## 2. GPU info\nCheck that a GPU runtime is selected (Runtime → Change runtime type → GPU)."),
-        _code("!nvidia-smi\nimport torch; print('CUDA:', torch.cuda.is_available())"),
+        _md("## 2. GPU check\nUses the T4 GPU when Colab gives one (Runtime → Change runtime type → T4 GPU). With no GPU "
+            "(e.g. the free daily GPU allowance ran out) and `CPU_FALLBACK = True`, it switches to the small `--dev` mode "
+            "so every cell still runs on CPU; those outputs go to `results/dev/` and are checks, not final results."),
+        _code(
+            "import torch\n"
+            "GPU = torch.cuda.is_available()\n"
+            "if GPU:\n"
+            "    print('GPU:', torch.cuda.get_device_name(0), '-> full experiments')\n"
+            "elif CPU_FALLBACK:\n"
+            "    DEV = True\n"
+            "    dev = '--dev'\n"
+            "    print('No GPU -> CPU fallback: running in --dev mode (small settings, results/dev/).')\n"
+            "    print('For the full runs: Runtime -> Change runtime type -> T4 GPU, then rerun from here.')\n"
+            "else:\n"
+            "    raise SystemExit('No GPU. Choose Runtime -> Change runtime type -> T4 GPU, or set CPU_FALLBACK = True.')"
+        ),
         _md(
             "## 3. Mount Google Drive\n"
             "Mounts your Google Drive at `/content/drive` so datasets live in Drive and results are copied back to Drive."
@@ -298,6 +313,7 @@ def build_notebook() -> dict:
         "cells": cells,
         "metadata": {
             "accelerator": "GPU",
+            "colab": {"gpuType": "T4"},
             "kernelspec": {"display_name": "Python 3", "name": "python3"},
             "language_info": {"name": "python"},
         },

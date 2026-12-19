@@ -30,6 +30,7 @@ Human-only steps: `BLOCKED.md`. Setup and commands: `README.md`.
 | MVTec AD 2 `sheet_metal` + `walnuts` in Ronit's Google Drive (`MyDrive/datasets/mvtec_ad2/`) | **done** |
 | First GPU session (T4): baselines, single-branch, full LumiGuard at k=4 seed 0, start of ablation | **done, but its CSV files were lost** (see 3) |
 | Save results to Drive after every job cell | **done** (each job cell ends with an `rsync` to `DRIVE_RESULTS_DIR`, score maps excluded) |
+| GPU check: T4 → full runs; no GPU → automatic CPU `--dev` fallback (`CPU_FALLBACK` in cell 1) | **done** |
 | Resume a half-finished job after a disconnect | **TODO** (a cell interrupted mid-way reruns from its start) |
 | Notebook kept in sync with the code | after any code change run `python scripts/build_colab_notebook.py`; `tests/test_notebook.py` fails if you forget |
 | Full GPU runs: baselines k∈{1,4,16} × seeds {0,1,2}, 9-config ablation, timing | **TODO** — step A |
