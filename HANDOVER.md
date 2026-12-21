@@ -32,7 +32,7 @@ Human-only steps: `BLOCKED.md`. Setup and commands: `README.md`.
 | Save results to Drive after every job cell | **done** (each job cell ends with an `rsync` to `DRIVE_RESULTS_DIR`, score maps excluded) |
 | GPU check: T4 → full runs; no GPU → automatic CPU `--dev` fallback (`CPU_FALLBACK` in cell 1) | **done** |
 | Resume after a disconnect | **done** (each run's CSV is written straight into Drive `lumiguard_results/runs/`; `LUMIGUARD_RESUME=1` skips runs already there; rerun the notebook to continue) |
-| Faster pixel metrics (one sort for pixel AUROC, AU-PRO@0.05/0.3, pixel F1) + progress bar | **done** (same numbers, ~4x faster; metrics were ~2/3 of each run's time on Colab) |
+| Faster pixel metrics (one sort for pixel AUROC, AU-PRO@0.05/0.3, pixel F1) + "N/M images" progress lines | **done** (same numbers, ~4x faster; metrics were ~2/3 of each run's time on Colab) |
 | Notebook kept in sync with the code | after any code change run `python scripts/build_colab_notebook.py`; `tests/test_notebook.py` fails if you forget |
 | Full GPU runs: baselines k∈{1,4,16} × seeds {0,1,2}, 9-config ablation, timing | **TODO** — step A |
 | Real tables/figures, honest answer to the claim | **TODO** — step B |

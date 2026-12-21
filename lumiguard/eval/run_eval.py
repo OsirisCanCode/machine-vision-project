@@ -25,7 +25,6 @@ from typing import Any, Callable
 
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
 
 from lumiguard.config import REPO_ROOT, add_config_args, config_from_args, resolve_device, results_dir
 from lumiguard.data import build_dataset, few_shot, lighting_group
@@ -117,9 +116,13 @@ def evaluate(cfg: dict[str, Any], make_method: Callable[[dict[str, Any]], Any], 
         fit_s = time.perf_counter() - t0
         items, times, stage_times = [], [], []
         raw_dir = REPO_ROOT / cfg["paths"]["raw"] / run_name / cat  # git-ignored
-        # progress bar (shown in the Colab cell output); metrics are computed after the loop
-        for rec in tqdm(test_recs, desc=f"{method_name} {cat} k={d['k_shot']} seed={seed}", unit="img",
-                        mininterval=10, leave=True):
+        # progress lines (plain prints stay visible in a Colab "!python" cell; a tqdm bar does not)
+        n_test, t_start = len(test_recs), time.perf_counter()
+        print(f"[run_eval] {run_name} {cat}: fitted in {fit_s:.1f}s, scoring {n_test} test images", flush=True)
+        for i_rec, rec in enumerate(test_recs, 1):
+            if i_rec % 25 == 0 or i_rec == n_test:
+                print(f"[run_eval] {run_name} {cat}: {i_rec}/{n_test} images "
+                      f"({time.perf_counter() - t_start:.0f}s)", flush=True)
             it = ds.load(rec)
             t0 = time.perf_counter()
             pred = method.predict(it["image"])
