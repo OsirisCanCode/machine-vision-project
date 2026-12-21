@@ -123,7 +123,8 @@ def _write_calls(files: list[Path]) -> str:
 
 
 SHOW = "\nshow_results()"
-SAVE = '\n!mkdir -p "$DRIVE_RESULTS_DIR" && rsync -a --exclude raw results/ "$DRIVE_RESULTS_DIR/" && echo "saved results to $DRIVE_RESULTS_DIR"'
+# results/runs is a link into Drive (set up in section 6), so it is excluded here
+SAVE = '\n!mkdir -p "$DRIVE_RESULTS_DIR" && rsync -a --exclude raw --exclude runs results/ "$DRIVE_RESULTS_DIR/" && echo "saved results to $DRIVE_RESULTS_DIR"'
 
 
 def build_notebook() -> dict:
@@ -266,6 +267,20 @@ def build_notebook() -> dict:
             'print("MVTec AD 2 Drive address: ", DRIVE_MVTEC_AD2_DIR)\n'
             '!python -m lumiguard.data.mvtec_ad2 --list --root "$DRIVE_MVTEC_AD2_DIR"'
         ),
+        _md("### Results go straight to Google Drive (resume after a disconnect)\n"
+            "`results/runs/` (one CSV per finished run) is a link into `DRIVE_RESULTS_DIR/runs`, so every run is in Drive "
+            "the moment it finishes. With `LUMIGUARD_RESUME=1` a run whose CSV is already there is skipped: after a "
+            "disconnect just run the notebook again and it continues where it stopped. To redo a run, delete its CSV in Drive."),
+        _code(
+            'os.environ["LUMIGUARD_RESUME"] = "1"\n'
+            '!mkdir -p "$DRIVE_RESULTS_DIR/runs" "$DRIVE_RESULTS_DIR/dev/runs" results/dev\n'
+            "# bring back LOG.md, tables, etc. from earlier sessions, then link the run folders into Drive\n"
+            '!rsync -a --exclude raw --exclude runs "$DRIVE_RESULTS_DIR/" results/\n'
+            "# runs finished earlier in this Colab session (before this cell existed) are copied into Drive first\n"
+            '!for d in runs dev/runs; do if [ -d "results/$d" ] && [ ! -L "results/$d" ]; then cp -n results/$d/*.csv "$DRIVE_RESULTS_DIR/$d/" 2>/dev/null; fi; done; true\n'
+            '!rm -rf results/runs results/dev/runs && ln -s "$DRIVE_RESULTS_DIR/runs" results/runs && ln -s "$DRIVE_RESULTS_DIR/dev/runs" results/dev/runs\n'
+            '!echo "finished runs already in Drive:" $(ls "$DRIVE_RESULTS_DIR/runs" | wc -l) "(full)," $(ls "$DRIVE_RESULTS_DIR/dev/runs" | wc -l) "(dev)"'
+        ),
         _md("### Show results in this notebook\nDefines `show_results()`: after every job cell it prints the AU-PRO@0.3 and "
             "image AUROC of every finished run as a table (rows = method, k, seed; columns = category x lighting)."),
         _code(
@@ -288,7 +303,7 @@ def build_notebook() -> dict:
         ),
         _md("## 7. Run the tests\nQuick sanity check (CPU, synthetic data)."),
         _code("!python -m pytest -q"),
-        _md("## 8. Run a script\nPick one of the commands below to run GPU jobs using the dataset in Google Drive."),
+        _md("## 8. Run the experiments\nEach cell below is one job. Every finished run is saved to Drive at once and skipped if the notebook is run again, so after a disconnect simply rerun. A progress bar shows the images being scored; the results table appears under each cell when it finishes.\n\nRough T4 times: one run ≈ 5–10 min (both categories). Baselines = 18 runs, single-branch = 2, full = 1, ablation `01 07` = 18 (the DINO-only ones and k=4 seed 0 are reused), timing = 10 (several reused)."),
         _code(
             'dev = "--dev" if DEV else ""\n'
             "# Baselines (M1.T4)\n"
@@ -310,7 +325,7 @@ def build_notebook() -> dict:
         ),
         _md("### Ablation (M4.T2)\nRun quick comparison first (`01` vs `07`), or uncomment the full 9-config sweep."),
         _code(
-            "# Ablation (M4.T2): quick first (DINO-only vs full), then everything\n"
+            "# Ablation (M4.T2): DINO-only vs full LumiGuard for k 1/4/16 x seeds 0/1/2 (finished runs are reused)\n"
             '!python scripts/run_ablation.py --data-config "$CONFIG" --only 01 07 $dev\n'
             '# !python scripts/run_ablation.py --data-config "$CONFIG" $dev   # full: 9 configs x k 1/4/16 x seeds 0/1/2'
             + SAVE + SHOW

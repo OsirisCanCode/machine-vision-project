@@ -42,3 +42,22 @@ def test_metrics_by_lighting_groups() -> None:
     names = {r["lighting"] for r in rows}
     assert names == {"all", "regular", "changed", "tag:overexposed"}
     assert all(r["image_auroc"] == 1.0 for r in rows)
+
+
+def test_evaluate_resume_skips_finished_run(tmp_path: Path, monkeypatch) -> None:
+    cfg = load_config(data_path="configs/dev.yaml", overrides={
+        "paths": {"results": str(tmp_path), "raw": str(tmp_path / "raw")}, "data": {"image_size": 48}})
+    first = evaluate(cfg, lambda c: DarknessMethod(), "darkness", log=False)
+
+    def must_not_run(c):
+        raise AssertionError("finished run was repeated")
+
+    monkeypatch.setenv("LUMIGUARD_RESUME", "1")
+    again = evaluate(cfg, must_not_run, "darkness", log=False)
+    assert len(again) == len(first) and list(again["lighting"]) == list(first["lighting"])
+    monkeypatch.delenv("LUMIGUARD_RESUME")
+    try:
+        evaluate(cfg, must_not_run, "darkness", log=False)
+        raise RuntimeError("without LUMIGUARD_RESUME the run must be repeated")
+    except AssertionError:
+        pass

@@ -18,12 +18,14 @@ Test images never enter fitting: only ``train`` and ``validation`` normals are p
 from __future__ import annotations
 
 import argparse
+import os
 import time
 from pathlib import Path
 from typing import Any, Callable
 
 import numpy as np
 import pandas as pd
+from tqdm import tqdm
 
 from lumiguard.config import REPO_ROOT, add_config_args, config_from_args, resolve_device, results_dir
 from lumiguard.data import build_dataset, few_shot, lighting_group
@@ -85,12 +87,18 @@ def evaluate(cfg: dict[str, Any], make_method: Callable[[dict[str, Any]], Any], 
 
     Returns a DataFrame with columns ``method, category, lighting, k_shot, seed, n_images, n_bad,
     <metrics>, ms_per_image, memory_mb``. Also writes the CSV, score maps and LOG.md lines.
+    With the environment variable ``LUMIGUARD_RESUME=1`` (set by the Colab notebook) a run whose
+    ``results/runs/<run_name>.csv`` already exists is not repeated: that CSV is read and returned.
     """
     seed = int(cfg["seed"])
-    seed_everything(seed)
-    ds = build_dataset(cfg)
     d = cfg["data"]
     run_name = run_name or f"{method_name}_k{d['k_shot']}_s{seed}{'_dev' if cfg.get('dev_mode') else ''}"
+    done = results_dir(cfg) / "runs" / f"{run_name}.csv"
+    if os.environ.get("LUMIGUARD_RESUME") == "1" and done.exists():
+        print(f"[run_eval] {run_name}: already done ({done}), skipped")
+        return pd.read_csv(done)
+    seed_everything(seed)
+    ds = build_dataset(cfg)
     cats = categories_for(cfg, ds)
     if not cats:
         print(f"[run_eval] no categories of {d['dataset']} found under {d.get('root')} — see BLOCKED.md")
@@ -109,7 +117,9 @@ def evaluate(cfg: dict[str, Any], make_method: Callable[[dict[str, Any]], Any], 
         fit_s = time.perf_counter() - t0
         items, times, stage_times = [], [], []
         raw_dir = REPO_ROOT / cfg["paths"]["raw"] / run_name / cat  # git-ignored
-        for rec in test_recs:
+        # progress bar (shown in the Colab cell output); metrics are computed after the loop
+        for rec in tqdm(test_recs, desc=f"{method_name} {cat} k={d['k_shot']} seed={seed}", unit="img",
+                        mininterval=10, leave=True):
             it = ds.load(rec)
             t0 = time.perf_counter()
             pred = method.predict(it["image"])

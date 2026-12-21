@@ -90,15 +90,8 @@ def pro_curve(masks: np.ndarray, maps: np.ndarray) -> tuple[np.ndarray, np.ndarr
     return np.clip(fpr, 0, 1), np.clip(pro, 0, 1)
 
 
-def au_pro(masks: np.ndarray, maps: np.ndarray, max_fpr: float = 0.3) -> float:
-    """Area under the PRO curve up to ``max_fpr``, divided by ``max_fpr`` (so in [0, 1]).
-
-    Returns NaN if there is no defect region.
-    """
-    if np.asarray(masks).sum() == 0:
-        return float("nan")
-    fpr, pro = pro_curve(masks, maps)
-    # interpolate the curve at max_fpr and cut it there
+def _area_under(fpr: np.ndarray, pro: np.ndarray, max_fpr: float) -> float:
+    """Area under a (fpr, pro) curve up to ``max_fpr``, divided by ``max_fpr``."""
     idx = np.searchsorted(fpr, max_fpr, side="right")
     x = fpr[:idx]
     y = pro[:idx]
@@ -111,6 +104,74 @@ def au_pro(masks: np.ndarray, maps: np.ndarray, max_fpr: float = 0.3) -> float:
     return float(np.trapezoid(y, x) / max_fpr)
 
 
+def au_pro(masks: np.ndarray, maps: np.ndarray, max_fpr: float = 0.3) -> float:
+    """Area under the PRO curve up to ``max_fpr``, divided by ``max_fpr`` (so in [0, 1]).
+
+    Returns NaN if there is no defect region.
+    """
+    if np.asarray(masks).sum() == 0:
+        return float("nan")
+    fpr, pro = pro_curve(masks, maps)
+    return _area_under(fpr, pro, max_fpr)
+
+
+def pixel_metrics(masks: np.ndarray, maps: np.ndarray) -> dict[str, float]:
+    """pixel_auroc, au_pro_005, au_pro_03 and pixel_f1_max from ONE sort of all pixels.
+
+    Same values as :func:`pixel_auroc`, :func:`au_pro` and :func:`f1_max` (up to float rounding), but
+    about 4x faster: those sort the ~10^8 pixels of a test split once each. ``masks`` (N, H, W) or
+    (H, W) {0,1}; ``maps`` same shape, float. Needs at least one defect pixel.
+    """
+    masks = np.asarray(masks).astype(bool)
+    maps = np.asarray(maps)
+    if not np.issubdtype(maps.dtype, np.floating):
+        maps = maps.astype(np.float64)
+    if masks.ndim == 2:
+        masks, maps = masks[None], maps[None]
+    n_regions = 0
+    regions = []
+    for i, m in enumerate(masks):
+        lab, n = ndimage.label(m, structure=np.ones((3, 3)))
+        regions.append((i, lab, n))
+        n_regions += n
+    if n_regions == 0:
+        raise ValueError("pixel metrics need at least one defect region")
+    pro_weight = np.zeros(masks.shape, np.float64)
+    for i, lab, n in regions:
+        if n == 0:
+            continue
+        sizes = np.bincount(lab.ravel())
+        w = np.zeros_like(sizes, dtype=np.float64)
+        w[1:] = 1.0 / (sizes[1:] * n_regions)
+        pro_weight[i] = w[lab]
+    del regions
+    # float32 -> float64 is exact, so this order equals the one pro_curve() uses
+    s = maps.ravel()
+    order = np.argsort(-s, kind="stable")
+    s_sorted = s[order]
+    keep = np.r_[s_sorted[1:] != s_sorted[:-1], True]
+    del s_sorted
+    pro = np.cumsum(pro_weight.ravel()[order])[keep]
+    del pro_weight
+    tps = np.cumsum(masks.ravel()[order], dtype=np.int64)[keep]
+    del order
+    fps = np.flatnonzero(keep).astype(np.int64) + 1 - tps
+    n_pos, n_neg = int(tps[-1]), int(fps[-1])
+    out = {"pixel_auroc": float("nan"), "au_pro_005": float("nan"), "au_pro_03": float("nan"),
+           "pixel_f1_max": float("nan")}
+    if n_neg > 0:
+        tpr = np.r_[0.0, tps / n_pos]
+        fpr = np.r_[0.0, fps / n_neg]
+        out["pixel_auroc"] = float(np.trapezoid(tpr, fpr))
+        fpr_c, pro_c = np.clip(fpr, 0, 1), np.clip(np.r_[0.0, pro], 0, 1)
+        out["au_pro_005"] = _area_under(fpr_c, pro_c, 0.05)
+        out["au_pro_03"] = _area_under(fpr_c, pro_c, 0.3)
+    precision = tps / (tps + fps)
+    recall = tps / n_pos
+    out["pixel_f1_max"] = float((2 * precision * recall / np.maximum(precision + recall, 1e-12)).max())
+    return out
+
+
 def compute_all(labels: np.ndarray, scores: np.ndarray, masks: np.ndarray | None, maps: np.ndarray | None) -> dict[str, float]:
     """All metrics as a dict (pixel metrics NaN if ``masks``/``maps`` are None or have no defects).
 
@@ -120,8 +181,5 @@ def compute_all(labels: np.ndarray, scores: np.ndarray, masks: np.ndarray | None
            "pixel_auroc": float("nan"), "au_pro_005": float("nan"), "au_pro_03": float("nan"),
            "pixel_f1_max": float("nan")}
     if masks is not None and maps is not None and np.asarray(masks).sum() > 0:
-        out["pixel_auroc"] = pixel_auroc(masks, maps)
-        out["au_pro_005"] = au_pro(masks, maps, 0.05)
-        out["au_pro_03"] = au_pro(masks, maps, 0.3)
-        out["pixel_f1_max"] = f1_max(masks, maps)
+        out.update(pixel_metrics(masks, maps))
     return out

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from lumiguard.eval.metrics import au_pro, compute_all, f1_max, image_auroc, pixel_auroc, pro_curve, seg_f1
+from lumiguard.eval.metrics import au_pro, compute_all, f1_max, image_auroc, pixel_auroc, pixel_metrics, pro_curve, seg_f1
 
 
 def _toy(n: int = 6, size: int = 16) -> tuple[np.ndarray, np.ndarray]:
@@ -77,3 +77,21 @@ def test_compute_all_and_anomalib_match() -> None:
     ref = AUROC(fields=["pred_score", "gt_label"])
     ref.update(torch.tensor(scores), torch.tensor(labels))
     assert float(ref.compute()) == pytest.approx(m["image_auroc"], abs=1e-6)
+
+
+@pytest.mark.parametrize("dtype,ties", [(np.float64, False), (np.float32, False), (np.float32, True)])
+def test_pixel_metrics_match_separate_functions(dtype, ties) -> None:
+    rng = np.random.default_rng(3)
+    masks = np.zeros((6, 40, 50), np.uint8)
+    masks[0, 5:12, 5:15] = 1
+    masks[2, 20:30, 30:45] = 1
+    masks[2, 1:3, 1:3] = 1
+    masks[4, 30:38, 2:9] = 1
+    maps = (0.6 * masks + rng.random(masks.shape)).astype(dtype)
+    if ties:
+        maps = (np.round(maps * 8) / 8).astype(dtype)  # many equal scores
+    fast = pixel_metrics(masks, maps)
+    assert fast["pixel_auroc"] == pytest.approx(pixel_auroc(masks, maps), abs=1e-9)
+    assert fast["au_pro_005"] == pytest.approx(au_pro(masks, maps, 0.05), abs=1e-9)
+    assert fast["au_pro_03"] == pytest.approx(au_pro(masks, maps, 0.3), abs=1e-9)
+    assert fast["pixel_f1_max"] == pytest.approx(f1_max(masks, maps), abs=1e-9)
